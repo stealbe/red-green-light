@@ -1,0 +1,24 @@
+{
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "explicit"
+    },
+    "files.eol": "\n",
+    "eslint.workingDirectories": [
+        {
+            "directory": "apps/web",
+            "changeProcessCWD": true
+        }
+    ],
+    "python.defaultInterpreterPath": "${workspaceFolder}/apps/backend/.venv",
+    "[javascript][typescript][javascriptreact][typescriptreact][css][json][jsonc]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.codeActionsOnSave": {
+            "source.fixAll.ruff": "explicit",
+            "source.organizeImports.ruff": "explicit"
+        }
+    }
+}
