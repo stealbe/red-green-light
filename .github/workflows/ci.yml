@@ -53,19 +53,45 @@ jobs:
         run: npm run build
 
   backend:
-    - name: Ruff lint
-      run: uv run --locked ruff check . ../../core
+    name: Backend CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
-    - name: Ruff format
-      run: uv run --locked ruff format --check . ../../core
+    defaults:
+      run:
+        working-directory: apps/backend
 
-    - name: Pytest
-      env:
-        APP_ENV: testing
-      run: >
-        uv run --locked python -m pytest
-        tests ../../core/tests
-        -v --import-mode=importlib
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
 
-    - name: Export JSON schemas
-      run: uv run --locked python ../../core/tools/export_schemas.py
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Setup Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Ruff lint
+        run: uv run --locked ruff check . ../../core
+
+      - name: Ruff format
+        run: uv run --locked ruff format --check . ../../core
+
+      - name: Pytest
+        env:
+          APP_ENV: testing
+        run: >
+          uv run --locked python -m pytest
+          tests ../../core/tests
+          -v --import-mode=importlib
+
+      - name: Export JSON schemas
+        run: uv run --locked python ../../core/tools/export_schemas.py
+
+      - name: Verify JSON schemas
+        run: git diff --exit-code -- ../../docs/schemas
