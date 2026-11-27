@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "SourceMode": {
+      "enum": [
+        "mock",
+        "simulation",
+        "replay",
+        "physical"
+      ],
+      "title": "SourceMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "$ref": "#/$defs/SourceMode"
+    },
+    "sourceId": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourceid"
+    },
+    "datasetId": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Datasetid"
+    },
+    "scenarioId": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenarioid"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "title": "SourceSelection",
+  "type": "object"
+}

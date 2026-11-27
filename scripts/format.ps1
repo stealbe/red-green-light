@@ -24,8 +24,13 @@ finally {
 Push-Location "$Root/apps/backend"
 
 try {
-    Invoke-Step { uv run ruff check . --fix }
-    Invoke-Step { uv run ruff format . }
+    Invoke-Step {
+        uv run ruff check . ../../core --fix
+    }
+
+    Invoke-Step {
+        uv run ruff format . ../../core
+    }
 }
 finally {
     Pop-Location

@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "DeviceDisplay": {
+      "additionalProperties": false,
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/LightState"
+        },
+        "phase": {
+          "$ref": "#/$defs/GamePhase"
+        },
+        "remainingMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remainingms"
+        },
+        "soundCue": {
+          "$ref": "#/$defs/SoundCue",
+          "default": "none"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "winnerId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Winnerid"
+        }
+      },
+      "required": [
+        "light",
+        "phase"
+      ],
+      "title": "DeviceDisplay",
+      "type": "object"
+    },
+    "GamePhase": {
+      "enum": [
+        "idle",
+        "countdown",
+        "green",
+        "red_grace",
+        "red",
+        "finished"
+      ],
+      "title": "GamePhase",
+      "type": "string"
+    },
+    "LightState": {
+      "enum": [
+        "off",
+        "green",
+        "red"
+      ],
+      "title": "LightState",
+      "type": "string"
+    },
+    "SoundCue": {
+      "enum": [
+        "none",
+        "green",
+        "red",
+        "violation",
+        "finish"
+      ],
+      "title": "SoundCue",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "commandId": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Commandid",
+      "type": "string"
+    },
+    "sessionId": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sessionid"
+    },
+    "sequence": {
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "type": {
+      "enum": [
+        "display.set",
+        "device.reset"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "data": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeviceDisplay"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "commandId",
+    "sequence",
+    "type"
+  ],
+  "title": "DeviceCommand",
+  "type": "object"
+}

@@ -1,0 +1,303 @@
+{
+  "$defs": {
+    "GameMode": {
+      "enum": [
+        "A",
+        "B"
+      ],
+      "title": "GameMode",
+      "type": "string"
+    },
+    "GamePhase": {
+      "enum": [
+        "idle",
+        "countdown",
+        "green",
+        "red_grace",
+        "red",
+        "finished"
+      ],
+      "title": "GamePhase",
+      "type": "string"
+    },
+    "MotionState": {
+      "enum": [
+        "move",
+        "still",
+        "unknown"
+      ],
+      "title": "MotionState",
+      "type": "string"
+    },
+    "ObservationQuality": {
+      "enum": [
+        "valid",
+        "uncertain",
+        "unavailable"
+      ],
+      "title": "ObservationQuality",
+      "type": "string"
+    },
+    "PlayerState": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "trackId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trackid"
+        },
+        "status": {
+          "$ref": "#/$defs/PlayerStatus",
+          "default": "active"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionState",
+          "default": "unknown"
+        },
+        "quality": {
+          "$ref": "#/$defs/ObservationQuality",
+          "default": "unavailable"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position2D"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zoneId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zoneid"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "PlayerState",
+      "type": "object"
+    },
+    "PlayerStatus": {
+      "enum": [
+        "active",
+        "eliminated",
+        "finished"
+      ],
+      "title": "PlayerStatus",
+      "type": "string"
+    },
+    "Position2D": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Position2D",
+      "type": "object"
+    },
+    "RoundEndReason": {
+      "enum": [
+        "winner",
+        "violation",
+        "all_eliminated",
+        "timeout",
+        "stopped",
+        "source_unavailable"
+      ],
+      "title": "RoundEndReason",
+      "type": "string"
+    },
+    "RoundResult": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/RoundEndReason"
+        },
+        "winnerId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Winnerid"
+        },
+        "finishedAtSessionMs": {
+          "minimum": 0,
+          "title": "Finishedatsessionms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "finishedAtSessionMs"
+      ],
+      "title": "RoundResult",
+      "type": "object"
+    },
+    "SourceMode": {
+      "enum": [
+        "mock",
+        "simulation",
+        "replay",
+        "physical"
+      ],
+      "title": "SourceMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "sessionId": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sessionid"
+    },
+    "revision": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "phase": {
+      "$ref": "#/$defs/GamePhase",
+      "default": "idle"
+    },
+    "gameMode": {
+      "$ref": "#/$defs/GameMode",
+      "default": "B"
+    },
+    "sourceMode": {
+      "$ref": "#/$defs/SourceMode",
+      "default": "mock"
+    },
+    "sessionTimeMs": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sessiontimems"
+    },
+    "phaseEndsAtSessionMs": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Phaseendsatsessionms"
+    },
+    "roundEndsAtSessionMs": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Roundendsatsessionms"
+    },
+    "players": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PlayerState"
+      },
+      "title": "Players",
+      "type": "array"
+    },
+    "zoneMotion": {
+      "$ref": "#/$defs/MotionState",
+      "default": "unknown"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RoundResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "lastEventSequence": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Lasteventsequence",
+      "type": "integer"
+    }
+  },
+  "title": "GameSnapshot",
+  "type": "object"
+}

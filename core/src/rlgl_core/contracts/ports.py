@@ -1,0 +1,56 @@
+from collections.abc import AsyncIterator
+from typing import Protocol
+
+from .csi import CSIFrame
+from .hardware import DeviceAck, DeviceCommand
+from .observations import MotionObservation
+from .sources import SessionContext, SourceCapabilities, SourceConfig
+from .tracking import TrackingFrame
+
+
+class CSIProvider(Protocol):
+    @property
+    def capabilities(self) -> SourceCapabilities: ...
+
+    async def open(self, config: SourceConfig) -> None: ...
+
+    async def calibrate(self) -> None: ...
+
+    def stream(self, context: SessionContext) -> AsyncIterator[CSIFrame]: ...
+
+    async def close(self) -> None: ...
+
+
+class ObservationProvider(Protocol):
+    @property
+    def capabilities(self) -> SourceCapabilities: ...
+
+    async def open(self, config: SourceConfig) -> None: ...
+
+    async def calibrate(self) -> None: ...
+
+    def stream(self, context: SessionContext) -> AsyncIterator[MotionObservation]: ...
+
+    async def close(self) -> None: ...
+
+
+class MotionDetector(Protocol):
+    def process(
+        self, frame: CSIFrame, context: SessionContext
+    ) -> tuple[MotionObservation, ...]: ...
+
+    def reset(self) -> None: ...
+
+
+class PersonTracker(Protocol):
+    def process(self, frame: CSIFrame, context: SessionContext) -> TrackingFrame | None: ...
+
+    def reset(self) -> None: ...
+
+
+class HardwareController(Protocol):
+    async def connect(self) -> None: ...
+
+    async def apply(self, command: DeviceCommand) -> DeviceAck: ...
+
+    async def disconnect(self) -> None: ...

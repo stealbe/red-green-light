@@ -33,9 +33,21 @@ finally {
 Push-Location "$Root/apps/backend"
 
 try {
-    Invoke-Check "Ruff Lint" { uv run --locked ruff check . }
-    Invoke-Check "Ruff Format" { uv run --locked ruff format --check . }
-    Invoke-Check "Pytest" { uv run --locked python -m pytest -v }
+    Invoke-Check "Python Lint" {
+        uv run --locked ruff check . ../../core
+    }
+
+    Invoke-Check "Python Format" {
+        uv run --locked ruff format --check . ../../core
+    }
+
+    Invoke-Check "Python Tests" {
+        uv run --locked python -m pytest tests ../../core/tests -v --import-mode=importlib
+    }
+
+    Invoke-Check "JSON Schema Export" {
+        uv run --locked python ../../core/tools/export_schemas.py
+    }
 }
 finally {
     Pop-Location
