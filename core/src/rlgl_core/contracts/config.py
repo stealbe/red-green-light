@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from .base import ContractModel, DurationMs, PositiveDurationMs
 from .enums import GameMode, SourceMode
@@ -8,6 +8,7 @@ from .enums import GameMode, SourceMode
 
 class GameConfig(ContractModel):
     game_mode: GameMode = GameMode.B
+    player_count: int = Field(default=1, ge=1, le=4)
     source_mode: SourceMode = SourceMode.MOCK
     countdown_ms: DurationMs = 3000
     green_min_ms: PositiveDurationMs = 3000

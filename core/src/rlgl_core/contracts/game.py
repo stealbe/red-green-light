@@ -30,14 +30,23 @@ class RoundResult(ContractModel):
         return self
 
 
+class PhaseState(ContractModel):
+    @property
+    def duration_ms(self) -> int | None:
+        if self.ends_at_session_ms is None:
+            return None
+        return self.ends_at_session_ms - self.started_at_session_ms
+    type: GamePhase
+    started_at_session_ms: TimestampMs
+    ends_at_session_ms: TimestampMs | None = None
+
+
 class GameSession(ContractModel):
     session_id: Identifier
     config: GameConfig
-    phase: GamePhase
+    phase: PhaseState
     revision: Sequence = 0
     started_at_ms: TimestampMs
-    phase_started_at_session_ms: TimestampMs
-    phase_ends_at_session_ms: TimestampMs | None = None
     round_ends_at_session_ms: TimestampMs | None = None
     players: tuple[PlayerState, ...] = ()
     result: RoundResult | None = None
