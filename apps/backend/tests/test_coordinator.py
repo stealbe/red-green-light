@@ -229,8 +229,11 @@ async def test_config_changes_only_in_idle_and_not_the_source_mode(coord):
 @pytest.mark.asyncio
 async def test_source_selection_rules(coord):
     with pytest.raises(AppError) as unsupported:
-        await coord.select_source(SourceSelection(mode=SourceMode.REPLAY, dataset_id="d"))
+        await coord.select_source(SourceSelection(mode=SourceMode.PHYSICAL))
     assert (unsupported.value.status, unsupported.value.code) == (409, "UNSUPPORTED_SOURCE")
+    with pytest.raises(AppError) as no_dataset:
+        await coord.select_source(SourceSelection(mode=SourceMode.REPLAY, dataset_id="nope"))
+    assert (no_dataset.value.status, no_dataset.value.code) == (404, "UNKNOWN_DATASET")
     with pytest.raises(AppError) as unknown:
         await coord.select_source(SourceSelection(mode=SourceMode.MOCK, scenario_id="nope"))
     assert (unknown.value.status, unknown.value.code) == (404, "UNKNOWN_SCENARIO")

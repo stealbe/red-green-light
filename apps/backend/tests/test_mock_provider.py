@@ -8,6 +8,7 @@ from rlgl_core.contracts.enums import (
 )
 from rlgl_core.contracts.sources import SessionContext, SourceConfig
 
+from providers.base import RoundProfile, SourceError
 from providers.mock import FINISH_AFTER_MS, MockProvider
 
 CONTEXT = SessionContext(session_id="s-1", generation=3)
@@ -68,7 +69,7 @@ async def test_move_and_unknown_scenarios():
 @pytest.mark.asyncio
 async def test_a_emits_one_person_observation_per_track_with_increasing_sequence():
     provider = await open_provider("still")
-    provider.prepare(game_mode=GameMode.A, player_count=3, finish_zone_id="finish")
+    provider.prepare(RoundProfile(GameMode.A, 3, "finish"))
     observations = await take(provider, 6)
     assert [o.track_id for o in observations[:3]] == ["track-1", "track-2", "track-3"]
     assert all(o.scope == ObservationScope.PERSON for o in observations)
@@ -80,7 +81,7 @@ async def test_a_emits_one_person_observation_per_track_with_increasing_sequence
 async def test_finish_scenario_moves_track_one_to_the_finish_zone_after_a_delay():
     now = [FINISH_AFTER_MS - 1]
     provider = await open_provider("finish", now)
-    provider.prepare(game_mode=GameMode.A, player_count=2, finish_zone_id="goal")
+    provider.prepare(RoundProfile(GameMode.A, 2, "goal"))
     assert {o.zone_id for o in await take(provider, 2)} == {"playfield"}
     now[0] = FINISH_AFTER_MS
     first, second = await take(provider, 2)
@@ -95,8 +96,9 @@ async def test_lifecycle_errors():
         await provider.calibrate()
     with pytest.raises(RuntimeError):
         await anext(provider.stream(CONTEXT))
-    with pytest.raises(ValueError):
+    with pytest.raises(SourceError) as unknown:
         await provider.open(SourceConfig(source_id="x", mode=SourceMode.MOCK, scenario_id="nope"))
+    assert (unknown.value.status, unknown.value.code) == (404, "UNKNOWN_SCENARIO")
     with pytest.raises(ValueError):
         await provider.open(SourceConfig(source_id="x", mode=SourceMode.REPLAY))
     await provider.close()

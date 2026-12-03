@@ -11,7 +11,7 @@ import logging
 import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
 from pydantic import ValidationError
 from rlgl_core.contracts.api import GameSnapshot, SourceSelection
@@ -35,7 +35,12 @@ from rlgl_core.contracts.events import (
 )
 from rlgl_core.contracts.game import PlayerState
 from rlgl_core.contracts.observations import MotionObservation
-from rlgl_core.contracts.sources import SessionContext, SourceConfig, SourceStatusPayload
+from rlgl_core.contracts.sources import (
+    SessionContext,
+    SourceCapabilities,
+    SourceConfig,
+    SourceStatusPayload,
+)
 from rlgl_core.game.clock import Clock, MonotonicClock
 from rlgl_core.game.engine import RUNNING_PHASES, GameEngine
 from rlgl_core.game.events import (
@@ -51,18 +56,13 @@ from rlgl_core.game.exceptions import (
     UnsupportedOperationError,
 )
 
-from providers.mock import MOCK_SOURCE_ID, SCENARIOS, MockProvider
+from config import settings
+from providers.base import IdentityMapper, RoundProfile, SourceError, SourceProvider
+from providers.registry import ProviderRegistry, default_registry
 from services.errors import AppError
 from services.event_bus import EventBus, Subscriber
 
 log = logging.getLogger("rlgl.coordinator")
-
-
-@runtime_checkable
-class IdentityMapper(Protocol):
-    """A source whose track IDs map to roster participants by a verified policy."""
-
-    def track_ids(self, count: int) -> list[str]: ...
 
 
 @contextmanager
@@ -76,6 +76,8 @@ def domain_errors() -> Iterator[None]:
         raise AppError(409, "UNSUPPORTED_OPERATION", str(exc)) from exc
     except InvalidRosterError as exc:
         raise AppError(400, "INVALID_ROSTER", str(exc)) from exc
+    except SourceError as exc:
+        raise AppError(exc.status, exc.code, exc.message) from exc
 
 
 class Coordinator:
@@ -85,6 +87,7 @@ class Coordinator:
         config: GameConfig | None = None,
         clock: Clock | None = None,
         bus: EventBus | None = None,
+        providers: ProviderRegistry | None = None,
         run_loops: bool = True,
         tick_interval_s: float = 0.05,
         mock_interval_s: float = 0.1,
@@ -101,7 +104,14 @@ class Coordinator:
 
         game_config = config if config is not None else GameConfig()
         self.engine = GameEngine(self._new_session_id(), game_config, self.clock)
-        self.provider: MockProvider | None = None
+        self.providers = (
+            providers
+            if providers is not None
+            else default_registry(
+                scenarios_dir=settings.scenarios_dir, mock_interval_s=mock_interval_s
+            )
+        )
+        self.provider: SourceProvider | None = None
         self._source = SourceStatusPayload(
             mode=game_config.source_mode, state=SourceStatus.UNCONFIGURED
         )
@@ -196,18 +206,24 @@ class Coordinator:
 
             if config != engine.get_state().config:
                 engine.configure(config)
-            provider.prepare(
-                game_mode=config.game_mode,
-                player_count=config.player_count,
-                finish_zone_id=config.finish_zone_id,
-            )
-            self._reset_round_state()
             with domain_errors():
+                # Resolve the association first so a refusal leaves the engine untouched.
+                track_ids = (
+                    provider.track_ids(config.player_count)
+                    if config.game_mode == GameMode.A and isinstance(provider, IdentityMapper)
+                    else []
+                )
+                provider.prepare(
+                    RoundProfile(
+                        game_mode=config.game_mode,
+                        player_count=config.player_count,
+                        finish_zone_id=config.finish_zone_id,
+                    )
+                )
+                self._reset_round_state()
                 events = list(engine.start(roster=roster, session_id=self._new_session_id()))
-                if config.game_mode == GameMode.A:
-                    track_ids = provider.track_ids(config.player_count)
-                    for player, track_id in zip(engine.get_state().players, track_ids, strict=True):
-                        events.extend(engine.bind_track(player.player_id, track_id))
+                for player, track_id in zip(engine.get_state().players, track_ids, strict=False):
+                    events.extend(engine.bind_track(player.player_id, track_id))
             self._publish(events)
             self._start_consumer(provider)
             return self._snapshot(self.bus.last_sequence)
@@ -315,7 +331,7 @@ class Coordinator:
                 400, "INVALID_ROSTER", "Roster size is invalid for the selected mode."
             ) from exc
 
-    def _require_compatible_source(self, config: GameConfig) -> MockProvider:
+    def _require_compatible_source(self, config: GameConfig) -> SourceProvider:
         provider = self.provider
         if provider is None or self._source.state != SourceStatus.READY:
             raise AppError(409, "SOURCE_NOT_READY", "The source is not ready.")
@@ -341,42 +357,48 @@ class Coordinator:
     async def _activate_source(
         self, selection: SourceSelection, *, publish: bool = True
     ) -> SourceStatusPayload:
-        if selection.mode != SourceMode.MOCK:
-            raise AppError(
-                409,
-                "UNSUPPORTED_SOURCE",
-                f"Source mode '{selection.mode}' is not available in this build.",
-            )
-        scenario = selection.scenario_id
-        if scenario is not None and scenario not in SCENARIOS:
-            raise AppError(404, "UNKNOWN_SCENARIO", f"Unknown mock scenario: {scenario}")
-
-        if self.provider is not None:
-            await self.provider.close()
-        provider = MockProvider(
-            session_time_ms=self.engine.session_time_ms, interval_s=self.mock_interval_s
-        )
-        self.provider = provider
+        """Swap the active source. The previous one stays active if the new one fails to open."""
+        with domain_errors():
+            provider = self.providers.create(selection.mode, self.engine.session_time_ms)
+        previous = self._source
         self._set_source(
-            mode=SourceMode.MOCK,
-            source_id=MOCK_SOURCE_ID,
+            mode=selection.mode,
+            source_id=provider.source_id,
             state=SourceStatus.LOADING,
+            capabilities=SourceCapabilities(),
             message=None,
             publish=publish,
         )
-        await provider.open(
-            SourceConfig(source_id=MOCK_SOURCE_ID, mode=SourceMode.MOCK, scenario_id=scenario)
-        )
-        await provider.calibrate()  # mock: immediately ready
+        try:
+            with domain_errors():
+                await provider.open(
+                    SourceConfig(
+                        source_id=provider.source_id,
+                        mode=selection.mode,
+                        dataset_id=selection.dataset_id,
+                        scenario_id=selection.scenario_id,
+                    )
+                )
+                await provider.calibrate()
+        except Exception:
+            await provider.close()
+            self._source = previous
+            if publish:
+                self.bus.publish("source.updated", previous, **self._context())
+            raise
+
+        old, self.provider = self.provider, provider
+        if old is not None:
+            await old.close()
         self._set_source(
             state=SourceStatus.READY,
             capabilities=provider.capabilities,
-            message=f"mock scenario: {provider.scenario}",
+            message=provider.describe(),
             publish=publish,
         )
         config = self.engine.get_state().config
-        if config.source_mode != SourceMode.MOCK:
-            self.engine.configure(config.model_copy(update={"source_mode": SourceMode.MOCK}))
+        if config.source_mode != selection.mode:
+            self.engine.configure(config.model_copy(update={"source_mode": selection.mode}))
             if publish:
                 self._publish_state()
         return self._source
@@ -386,7 +408,7 @@ class Coordinator:
         if publish:
             self.bus.publish("source.updated", self._source, **self._context())
 
-    def _start_consumer(self, provider: MockProvider) -> None:
+    def _start_consumer(self, provider: SourceProvider) -> None:
         self._generation += 1
         if not self.run_loops:
             return
@@ -405,7 +427,7 @@ class Coordinator:
             with contextlib.suppress(asyncio.CancelledError):
                 await task
 
-    async def _consume(self, provider: MockProvider, context: SessionContext) -> None:
+    async def _consume(self, provider: SourceProvider, context: SessionContext) -> None:
         try:
             async for observation in provider.stream(context):
                 if context.generation != self._generation:

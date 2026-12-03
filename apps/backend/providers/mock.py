@@ -17,7 +17,7 @@ from rlgl_core.contracts.enums import (
 from rlgl_core.contracts.observations import MotionObservation
 from rlgl_core.contracts.sources import SessionContext, SourceCapabilities, SourceConfig
 
-from services.event_bus import unix_ms
+from providers.base import RoundProfile, SourceError, unix_ms
 
 MOCK_SOURCE_ID = "mock-1"
 DEFAULT_SCENARIO = "still"
@@ -67,24 +67,31 @@ class MockProvider:
         )
 
     @property
+    def source_id(self) -> str:
+        return MOCK_SOURCE_ID
+
+    @property
     def scenario(self) -> str:
         return self._scenario
+
+    def describe(self) -> str:
+        return f"mock scenario: {self._scenario}"
 
     def track_ids(self, count: int) -> list[str]:
         return mock_track_ids(count)
 
-    def prepare(self, *, game_mode: GameMode, player_count: int, finish_zone_id: str) -> None:
+    def prepare(self, profile: RoundProfile) -> None:
         """Describe the upcoming round so A emits person observations for each track."""
-        self._game_mode = game_mode
-        self._player_count = player_count
-        self._finish_zone_id = finish_zone_id
+        self._game_mode = profile.game_mode
+        self._player_count = profile.player_count
+        self._finish_zone_id = profile.finish_zone_id
 
     async def open(self, config: SourceConfig) -> None:
         if config.mode != SourceMode.MOCK:
             raise ValueError("MockProvider only supports mock mode")
         scenario = config.scenario_id or DEFAULT_SCENARIO
         if scenario not in SCENARIOS:
-            raise ValueError(f"Unknown mock scenario: {scenario}")
+            raise SourceError(404, "UNKNOWN_SCENARIO", f"Unknown mock scenario: {scenario}")
         self._scenario = scenario
         self._opened = True
 

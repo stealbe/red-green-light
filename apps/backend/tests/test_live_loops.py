@@ -1,13 +1,15 @@
 """End-to-end with the real tick loop and the mock source (real, short time scales)."""
 
 import asyncio
+import json
 
 import pytest
 import pytest_asyncio
 from rlgl_core.contracts.api import SourceSelection
 from rlgl_core.contracts.config import GameConfig
-from rlgl_core.contracts.enums import GamePhase, RoundEndReason, SourceMode
+from rlgl_core.contracts.enums import GamePhase, RoundEndReason, SourceMode, SourceStatus
 
+from providers.registry import default_registry
 from services.coordinator import Coordinator
 
 FAST = GameConfig(
@@ -79,3 +81,43 @@ async def test_reset_starts_a_clean_new_round_without_stale_observations(live):
     assert live.snapshot().session_id != first
     await wait_for(lambda: live.snapshot().phase == GamePhase.GREEN)
     assert live.snapshot().result is None
+
+
+@pytest.mark.asyncio
+async def test_replay_eof_during_a_round_aborts_with_source_unavailable(tmp_path):
+    folder = tmp_path / "short"
+    folder.mkdir()
+    (folder / "scenario.json").write_text(
+        json.dumps(
+            {
+                "schemaVersion": 1,
+                "scenarioId": "short",
+                "gameMode": "B",
+                "durationMs": 100,
+                "provenance": {"kind": "scripted"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    rows = [
+        {"tMs": t, "scope": "zone", "motion": "still", "quality": "valid"} for t in (0, 50, 100)
+    ]
+    (folder / "observations.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"
+    )
+    config = GameConfig(countdown_ms=0, green_min_ms=5000, green_max_ms=5000, seed=1)
+    coordinator = Coordinator(
+        config=config,
+        run_loops=True,
+        tick_interval_s=0.01,
+        providers=default_registry(scenarios_dir=tmp_path),
+    )
+    await coordinator.startup()
+    try:
+        await coordinator.select_source(SourceSelection(mode=SourceMode.REPLAY, dataset_id="short"))
+        await coordinator.start_game()
+        await wait_for(lambda: coordinator.snapshot().phase == GamePhase.FINISHED)
+        assert coordinator.snapshot().result.reason == RoundEndReason.SOURCE_UNAVAILABLE
+        assert coordinator.source_status().state == SourceStatus.ERROR
+    finally:
+        await coordinator.shutdown()

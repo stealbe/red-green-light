@@ -28,3 +28,15 @@ export function remainingMs(endsAt: number | null, sessionMs: number | null): nu
   if (endsAt === null || sessionMs === null) return null
   return Math.max(0, endsAt - sessionMs)
 }
+
+/** The mock scenario id from a source message like "mock scenario: move". */
+export function mockScenarioFromMessage(message: string | null): string {
+  const match = /^mock scenario: (\S+)/.exec(message ?? "")
+  return match ? match[1] : "still"
+}
+
+/** The replay dataset id from a source message like "observation replay 'id' (scripted); ...". */
+export function replayDatasetFromMessage(message: string | null): string | null {
+  const match = /^observation replay '([^']+)'/.exec(message ?? "")
+  return match ? match[1] : null
+}

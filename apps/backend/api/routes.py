@@ -1,3 +1,4 @@
+import asyncio
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -7,6 +8,7 @@ from rlgl_core.contracts.game import PlayerState
 from rlgl_core.contracts.sources import SourceStatusPayload
 
 from config import settings
+from providers.base import DatasetInfo
 from services.coordinator import Coordinator
 
 router = APIRouter(prefix="/api")
@@ -77,6 +79,12 @@ async def get_source(coordinator: Coord) -> SourceStatusPayload:
 @router.post("/source")
 async def select_source(selection: SourceSelection, coordinator: Coord) -> SourceStatusPayload:
     return await coordinator.select_source(selection)
+
+
+@router.get("/source/datasets")
+async def get_datasets(coordinator: Coord) -> list[DatasetInfo]:
+    """Server-side allowlisted replay datasets (IDs only, never filesystem paths)."""
+    return await asyncio.to_thread(coordinator.providers.datasets)
 
 
 @router.post("/source/calibrate", status_code=202)

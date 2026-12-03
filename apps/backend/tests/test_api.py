@@ -104,7 +104,7 @@ def test_config_roundtrip_and_validation(api):
 
 
 def test_source_endpoints(api):
-    unsupported = api.post("/api/source", json={"mode": "replay", "datasetId": "scenario-01"})
+    unsupported = api.post("/api/source", json={"mode": "physical"})
     assert unsupported.status_code == 409
     assert error_of(unsupported)["code"] == "UNSUPPORTED_SOURCE"
     unknown = api.post("/api/source", json={"mode": "mock", "scenarioId": "nope"})
@@ -148,3 +148,46 @@ def test_openapi_lists_the_documented_routes(api):
         "/api/players",
     ):
         assert path in paths
+
+
+def test_datasets_endpoint_lists_ids_and_recommended_config_only(api):
+    datasets = api.get("/api/source/datasets").json()
+    by_id = {d["datasetId"]: d for d in datasets}
+    assert {"b-red-violation", "a-finish-win", "a-violation-then-finish"} <= set(by_id)
+    sample = by_id["a-finish-win"]
+    assert sample["gameMode"] == "A" and sample["kind"] == "scripted"
+    assert sample["recommendedConfig"]["playerCount"] == 2
+    assert not any("path" in key.lower() or "file" in key.lower() for key in sample)
+
+
+def test_replay_selection_and_failures_keep_the_previous_source(api):
+    for body, status, code in [
+        ({"mode": "replay"}, 400, "DATASET_REQUIRED"),
+        ({"mode": "replay", "datasetId": "nope"}, 404, "UNKNOWN_DATASET"),
+        ({"mode": "replay", "datasetId": "../b-red-violation"}, 404, "UNKNOWN_DATASET"),
+    ]:
+        response = api.post("/api/source", json=body)
+        assert (response.status_code, error_of(response)["code"]) == (status, code)
+    assert api.get("/api/source").json()["mode"] == "mock"  # unchanged by the failed attempts
+
+    ok = api.post("/api/source", json={"mode": "replay", "datasetId": "b-red-violation"})
+    assert ok.status_code == 200
+    source = ok.json()
+    assert (source["mode"], source["state"], source["sourceId"]) == ("replay", "ready", "replay-1")
+    assert "not CSI" in source["message"]
+    assert source["capabilities"]["zoneMotion"] is True
+    assert source["capabilities"]["personMotion"] is False
+    assert source["capabilities"]["rawCsi"] is False
+    assert api.get("/api/config").json()["sourceMode"] == "replay"
+    assert api.get("/api/game").json()["sourceMode"] == "replay"
+
+
+def test_replay_source_is_labelled_for_mode_b_and_a(api):
+    api.post("/api/source", json={"mode": "replay", "datasetId": "b-red-violation"})
+    config = api.get("/api/config").json()
+    config.update(gameMode="A", playerCount=2)
+    api.post("/api/config", json=config)
+    # a zone-only recording cannot serve mode A: no emulation, a clear 409
+    response = api.post("/api/game/start")
+    assert response.status_code == 409
+    assert error_of(response)["code"] == "UNSUPPORTED_CAPABILITY"

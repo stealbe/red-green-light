@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "a-violation-then-finish",
+  "description": "A, two players: player 1 moves in RED and is eliminated; player 2 keeps going and wins in the next GREEN.",
+  "gameMode": "A",
+  "durationMs": 7000,
+  "observationFile": "observations.jsonl",
+  "trackIds": [
+    "track-a",
+    "track-b"
+  ],
+  "provenance": {
+    "kind": "scripted",
+    "note": "Hand-written normalized observations, not CSI."
+  },
+  "recommendedConfig": {
+    "countdownMs": 1000,
+    "greenMinMs": 2000,
+    "greenMaxMs": 2000,
+    "redGraceMs": 500,
+    "redMinMs": 1000,
+    "redMaxMs": 1000,
+    "seed": 1,
+    "playerCount": 2
+  },
+  "expected": {
+    "reason": "winner",
+    "winnerId": "2"
+  }
+}

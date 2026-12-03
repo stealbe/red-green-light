@@ -2,6 +2,7 @@ import { env } from "@/config/env"
 import type {
   ApiErrorBody,
   GameConfig,
+  DatasetInfo,
   GameSnapshot,
   SourceMode,
   SourceStatus,
@@ -62,6 +63,7 @@ export const api = {
   finish: () => request<GameSnapshot>("POST", "/game/finish"),
   getConfig: () => request<GameConfig>("GET", "/config"),
   setConfig: (config: GameConfig) => request<GameConfig>("POST", "/config", config),
-  selectSource: (mode: SourceMode, scenarioId?: string) =>
-    request<SourceStatus>("POST", "/source", { mode, scenarioId }),
+  getDatasets: () => request<DatasetInfo[]>("GET", "/source/datasets"),
+  selectSource: (mode: SourceMode, target: { scenarioId?: string; datasetId?: string } = {}) =>
+    request<SourceStatus>("POST", "/source", { mode, ...target }),
 }

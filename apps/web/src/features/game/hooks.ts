@@ -9,7 +9,10 @@ export function useRealtime(): void {
     const connection = connectEvents({
       onStatus: (status) => {
         store.setConnection(status)
-        if (status === "live") void store.loadConfig()
+        if (status === "live") {
+          void store.loadConfig()
+          void store.loadDatasets()
+        }
       },
       onEvent: (event) => {
         if (useGameStore.getState().applyEvent(event)) connection.reconnect()

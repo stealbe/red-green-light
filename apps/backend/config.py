@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     app_port: int = 8000
     app_debug: bool = False
     log_level: str = "INFO"
+    # Server-side allowlisted scenario assets for the replay source (never user-supplied paths).
+    scenarios_dir: Path = BASE_DIR.parent.parent / "simulation" / "scenarios"
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

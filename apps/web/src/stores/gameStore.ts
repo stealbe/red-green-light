@@ -1,12 +1,20 @@
 import { create } from "zustand"
 import { ApiError, api } from "@/services/api"
 import type { ConnectionStatus } from "@/services/ws"
-import type { GameConfig, GameMode, GameSnapshot, ServerEvent } from "@/types/contracts"
+import type {
+  DatasetInfo,
+  GameConfig,
+  GameMode,
+  GameSnapshot,
+  ServerEvent,
+  SourceMode,
+} from "@/types/contracts"
 import { initialStreamState, reduceEvent, reduceRestSnapshot, type StreamState } from "./reducer"
 
 interface GameStore extends StreamState {
   connection: ConnectionStatus
   config: GameConfig | null
+  datasets: DatasetInfo[]
   busy: boolean
   commandError: string | null
 
@@ -14,13 +22,16 @@ interface GameStore extends StreamState {
   /** Returns true when a sequence gap requires reconnecting. */
   applyEvent(event: ServerEvent): boolean
   loadConfig(): Promise<void>
+  loadDatasets(): Promise<void>
   start(): Promise<void>
   stop(): Promise<void>
   reset(): Promise<void>
   finish(): Promise<void>
   setMode(mode: GameMode): Promise<void>
   setPlayerCount(count: number): Promise<void>
-  setScenario(scenarioId: string): Promise<void>
+  /** Select a source: a mock scenario id or a replay dataset id. */
+  setSource(mode: SourceMode, id?: string): Promise<void>
+  applyRecommended(datasetId: string): Promise<void>
   dismissError(): void
 }
 
@@ -59,6 +70,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     ...initialStreamState,
     connection: "connecting",
     config: null,
+    datasets: [],
     busy: false,
     commandError: null,
 
@@ -78,6 +90,14 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
     },
 
+    async loadDatasets() {
+      try {
+        set({ datasets: await api.getDatasets() })
+      } catch (error) {
+        set({ commandError: messageOf(error) })
+      }
+    },
+
     start: () => command(() => api.start()),
     stop: () => command(() => api.stop()),
     reset: async () => {
@@ -87,10 +107,21 @@ export const useGameStore = create<GameStore>((set, get) => {
     finish: () => command(() => api.finish()),
     setMode: (gameMode) => updateConfig({ gameMode }),
     setPlayerCount: (playerCount) => updateConfig({ playerCount }),
-    setScenario: (scenarioId) =>
-      command(async () => {
-        set({ source: await api.selectSource("mock", scenarioId) })
-      }),
+    setSource: async (mode, id) => {
+      await command(async () => {
+        const target = mode === "replay" ? { datasetId: id } : { scenarioId: id }
+        set({ source: await api.selectSource(mode, target) })
+      })
+      await get().loadConfig() // the source mode is part of the effective config
+    },
+    applyRecommended: async (datasetId) => {
+      const dataset = get().datasets.find((d) => d.datasetId === datasetId)
+      if (!dataset) return
+      await updateConfig({
+        ...(dataset.recommendedConfig as Partial<GameConfig>),
+        gameMode: dataset.gameMode,
+      })
+    },
     dismissError: () => set({ commandError: null, error: null }),
   }
 })

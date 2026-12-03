@@ -59,8 +59,10 @@ Suggested commits: `docs: define software architecture and integration contracts
 | Mock source (continuous VALID observations; scenarios `still`, `move`, `unknown`, `finish`) | done |
 | REST `/api/*` per api.md, error envelope | done |
 | WebSocket `/ws/events` (snapshot first, ordered events, heartbeat, slow-client drop) | done |
-| Frontend dashboard (B), Zustand store, REST/WS client | next |
-| 3D visualizer, Plotly diagnostics, virtual controller, Wokwi, replay/RF adapters | later |
+| Frontend dashboard (A/B), Zustand store, REST/WS client | done |
+| Observation replay source (isolated provider, scripted scenarios, dataset API) | done |
+| Virtual controller, Wokwi firmware | next |
+| 3D visualizer, Plotly diagnostics, RF/physical adapters | later |
 
 Implementation decisions: the engine does not associate tracks with players or filter by sequence (coordinator does, via `bind_track`); the mock identity mapping is player *i* ↔ `track-i`, other sources return 409 `IDENTITY_UNVERIFIED` for mode A until an association policy is approved. Live deadlines use a monotonic clock. Only `mock` sources are selectable; other modes return 409 `UNSUPPORTED_SOURCE`.
 

@@ -81,6 +81,15 @@ export interface SourceStatus {
   message: string | null
 }
 
+export interface DatasetInfo {
+  datasetId: string
+  description: string
+  gameMode: GameMode
+  durationMs: number
+  kind: string
+  recommendedConfig: Record<string, unknown>
+}
+
 export interface MotionObservation {
   observationId: string
   sessionId: string
