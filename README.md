@@ -166,4 +166,6 @@ through pull requests.
 
 ## Project Status
 
-Infrastructure and software architecture preparation.
+Game engine (modes A/B), coordinator, mock source, REST API and WebSocket stream are implemented
+and tested. Web dashboard, 3D visualization and RF integration are in progress. See
+`docs/implementation.md` for the roadmap.
