@@ -25,6 +25,13 @@
       "$ref": "#/$defs/GameMode",
       "default": "B"
     },
+    "playerCount": {
+      "default": 1,
+      "maximum": 4,
+      "minimum": 1,
+      "title": "Playercount",
+      "type": "integer"
+    },
     "sourceMode": {
       "$ref": "#/$defs/SourceMode",
       "default": "mock"
@@ -82,6 +89,13 @@
       "exclusiveMinimum": 0,
       "title": "Unknownabortms",
       "type": "integer"
+    },
+    "finishZoneId": {
+      "default": "finish",
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Finishzoneid",
+      "type": "string"
     },
     "seed": {
       "anyOf": [
