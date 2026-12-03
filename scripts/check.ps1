@@ -24,6 +24,7 @@ try {
     Invoke-Check "ESLint" { npm run lint }
     Invoke-Check "Prettier" { npm run format:check }
     Invoke-Check "TypeScript" { npm run typecheck }
+    Invoke-Check "Vitest" { npm run test }
     Invoke-Check "Vite Build" { npm run build }
 }
 finally {

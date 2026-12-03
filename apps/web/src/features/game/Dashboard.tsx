@@ -1,0 +1,37 @@
+import { Button } from "@/components/ui/button"
+import { useGameStore } from "@/stores/gameStore"
+import { Controls } from "./Controls"
+import { EventLog } from "./EventLog"
+import { PlayersCard } from "./PlayersCard"
+import { StatusBar } from "./StatusBar"
+import { TrafficLight } from "./TrafficLight"
+import { useRealtime } from "./hooks"
+
+export function Dashboard() {
+  useRealtime()
+  const error = useGameStore((s) => s.commandError ?? s.error)
+  const dismiss = useGameStore((s) => s.dismissError)
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-4 bg-zinc-950 p-4 text-zinc-100">
+      <StatusBar />
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between rounded-md border border-red-900 bg-red-950/60 px-3 py-2 text-sm text-red-200"
+        >
+          <span>{error}</span>
+          <Button size="sm" variant="ghost" onClick={dismiss}>
+            Dismiss
+          </Button>
+        </div>
+      )}
+      <div className="grid gap-4 md:grid-cols-2">
+        <TrafficLight />
+        <Controls />
+        <PlayersCard />
+        <EventLog />
+      </div>
+    </main>
+  )
+}
