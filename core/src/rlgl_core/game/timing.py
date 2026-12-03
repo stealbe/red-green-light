@@ -1,4 +1,4 @@
-from random import randint, Random
+from random import Random, randint
 
 
 class Timing:

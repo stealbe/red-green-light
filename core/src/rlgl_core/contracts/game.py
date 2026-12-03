@@ -36,6 +36,7 @@ class PhaseState(ContractModel):
         if self.ends_at_session_ms is None:
             return None
         return self.ends_at_session_ms - self.started_at_session_ms
+
     type: GamePhase
     started_at_session_ms: TimestampMs
     ends_at_session_ms: TimestampMs | None = None

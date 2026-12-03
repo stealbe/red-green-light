@@ -36,7 +36,9 @@ Calibration is a separate source readiness state, not a game phase. Reset is als
 | redGraceMs | 500 | >=0 |
 | roundTimeoutMs | 60000 | >0, starts at first GREEN |
 | observationMaxAgeMs | 1000 | >0; tune to detector latency |
-| unknownAbortMs | 5000 | >0; proposed source-wide loss threshold |
+| unknownAbortMs | 5000 | >0; proposed source-wide loss threshold; measured from the last decisive observation, armed at first GREEN |
+| playerCount | 1 | 1–4; mode A requires 2–4 |
+| finishZoneId | "finish" | zone ID that counts as the finish line in A |
 | seed | null | integer or null; for reproducible random schedule |
 
 These are initial engineering defaults, not agreed game-design values. Freeze config for each round. The engine receives an injected clock and seeded RNG. No real sleeps in domain tests. Half-open intervals `[phaseStart, phaseEnd)`; at an exact boundary the next phase applies. Deadline ordering: process due phase transitions before observations with equal event time. Timeout wins over finish at an identical deadline. Coordinator rejects stale, duplicate, future or wrong-session observations; a late observation does not retroactively eliminate a player after the phase has changed. Define a supported lateness budget with RF lead before claiming timing accuracy.
@@ -59,4 +61,4 @@ B supports one participant or anonymous zone motion. Zone motion has no invented
 
 `GameConfig`, `GameSession`, `GamePhase`, `GameMode`, `PlayerState`, `PlayerStatus`, `MotionState`, `RoundResult`, `GameEvent`. Player status: active/eliminated/finished; tracking quality is separate. A session has phase, phase deadline, round deadline, participants, result and revision. B zone sessions may have an empty player list. Stop produces reason `stopped`, reset clears the prior snapshot, and history can retain old events for diagnostics.
 
-Suggested pure interface: `start(config, roster, now)`, `advance(now)`, `observe(observation, now)`, `confirm_finish(now)`, `stop(now)`, `reset(now)`, `snapshot()`. Each mutation returns events; coordinator publishes them after successful commit. No network calls inside engine. Detailed wire fields in data-contracts.md and api.md.
+Implemented interface (`rlgl_core.game.engine.GameEngine`, time from the injected clock): `configure(config)` (IDLE only), `start(roster, session_id)`, `tick()`, `process_observation(s)`, `confirm_finish()` (B, GREEN only), `bind_track(player_id, track_id)` (A, association policy stays with the coordinator), `stop(reason)`, `reset()`, `get_state()`. Each mutation returns domain events (`game/events.py`); the coordinator wraps them into wire envelopes and publishes after successful commit. Events produced before an exception (e.g. phase changes processed before a rejected `confirm_finish`) are kept and returned by the next call. A/B differences live in `game/rules/` (`ModeARules`, `ModeBRules`). `process_observations` orders a batch by session time, then track ID, then observation ID. The engine drops wrong-session, future, stale (> observationMaxAgeMs) and earlier-phase observations; duplicate/sequence filtering stays with the coordinator. No network calls inside engine. Detailed wire fields in data-contracts.md and api.md.
