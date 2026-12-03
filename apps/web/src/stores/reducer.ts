@@ -1,11 +1,67 @@
 import type {
   DeviceStatus,
+  GamePhase,
   GameSnapshot,
   MotionObservation,
+  MotionState,
+  ObservationQuality,
   ServerEvent,
   SoundCue,
   SourceStatus,
 } from "@/types/contracts"
+
+/** One sampled observation (diagnostics are sampled by the server, ~5 Hz). */
+export interface Sample {
+  t: number
+  motion: MotionState
+  quality: ObservationQuality
+  /** null for zone-scope observations. */
+  trackId: string | null
+}
+
+/** A phase on the session timeline. `endMs` is null while the phase has no known end. */
+export interface PhaseSpan {
+  phase: GamePhase
+  startMs: number
+  endMs: number | null
+}
+
+export interface History {
+  samples: Sample[]
+  spans: PhaseSpan[]
+  violations: { t: number; playerId: string | null }[]
+}
+
+export const emptyHistory: History = { samples: [], spans: [], violations: [] }
+const SAMPLE_LIMIT = 600
+
+/**
+ * Track the phase timeline from snapshots. A phase starts exactly when the previous bounded one
+ * ended (deadline chaining), which keeps the boundaries exact without a per-phase event.
+ */
+export function updateSpans(spans: PhaseSpan[], game: GameSnapshot): PhaseSpan[] {
+  if (game.phase === "idle") return []
+  const last = spans.at(-1)
+  const finishedAt = game.result?.finishedAtSessionMs ?? null
+  const plannedEnd = game.phase === "finished" ? null : game.phaseEndsAtSessionMs
+
+  if (last?.phase === game.phase) {
+    return [...spans.slice(0, -1), { ...last, endMs: plannedEnd }]
+  }
+  if (!last) {
+    // First snapshot of a round (or joining mid-round: the start is then approximate).
+    const startMs = game.phase === "countdown" ? 0 : (game.sessionTimeMs ?? 0)
+    return [{ phase: game.phase, startMs, endMs: plannedEnd }]
+  }
+  // The next phase starts where the previous bounded one ended; a cut-short round ends it earlier.
+  const previousEnd = last.endMs ?? game.sessionTimeMs ?? 0
+  const startMs = finishedAt === null ? previousEnd : Math.min(previousEnd, finishedAt)
+  return [
+    ...spans.slice(0, -1),
+    { ...last, endMs: startMs },
+    { phase: game.phase, startMs, endMs: plannedEnd },
+  ]
+}
 
 export interface LogEntry {
   /** Unique within a connection: the event sequence. */
@@ -23,6 +79,7 @@ export interface StreamState {
   /** performance.now() when `game` was last replaced (for local clock extrapolation). */
   gameReceivedAtMs: number
   lastObservation: MotionObservation | null
+  history: History
   /** Virtual/physical controller state from device.updated (null until known). */
   device: DeviceStatus | null
   /** performance.now() when `device` was last replaced (for the local timer). */
@@ -40,6 +97,7 @@ export const initialStreamState: StreamState = {
   lastSequence: -1,
   gameReceivedAtMs: 0,
   lastObservation: null,
+  history: emptyHistory,
   device: null,
   deviceReceivedAtMs: 0,
   lastCue: null,
@@ -75,6 +133,10 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
         lastSequence: event.sequence,
         gameReceivedAtMs: nowMs,
         lastObservation: null,
+        history: {
+          ...emptyHistory,
+          spans: updateSpans([], event.data.game),
+        },
         error: null,
       },
     }
@@ -97,12 +159,20 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
 
   switch (event.type) {
     case "game.state":
-      return { resync: false, state: { ...next, game: event.data, gameReceivedAtMs: nowMs } }
+      return {
+        resync: false,
+        state: {
+          ...next,
+          game: event.data,
+          gameReceivedAtMs: nowMs,
+          history: { ...next.history, spans: updateSpans(next.history.spans, event.data) },
+        },
+      }
     case "game.started":
       return {
         resync: false,
         state: withLog(
-          { ...next, error: null },
+          { ...next, error: null, history: emptyHistory, log: [] },
           { id: event.sequence, text: "Round started", sessionTimeMs: at },
         ),
       }
@@ -118,13 +188,25 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
     case "game.violation":
       return {
         resync: false,
-        state: withLog(next, {
-          id: event.sequence,
-          text: event.data.playerId
-            ? `Violation: player ${event.data.playerId} moved on RED`
-            : "Violation: motion detected on RED",
-          sessionTimeMs: at,
-        }),
+        state: withLog(
+          {
+            ...next,
+            history: {
+              ...next.history,
+              violations: [
+                ...next.history.violations,
+                { t: at ?? 0, playerId: event.data.playerId },
+              ],
+            },
+          },
+          {
+            id: event.sequence,
+            text: event.data.playerId
+              ? `Violation: player ${event.data.playerId} moved on RED`
+              : "Violation: motion detected on RED",
+            sessionTimeMs: at,
+          },
+        ),
       }
     case "game.finished":
       return {
@@ -136,7 +218,25 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
         }),
       }
     case "detection.result":
-      return { resync: false, state: { ...next, lastObservation: event.data } }
+      return {
+        resync: false,
+        state: {
+          ...next,
+          lastObservation: event.data,
+          history: {
+            ...next.history,
+            samples: [
+              ...next.history.samples,
+              {
+                t: event.data.sessionTimeMs,
+                motion: event.data.motion,
+                quality: event.data.quality,
+                trackId: event.data.trackId,
+              },
+            ].slice(-SAMPLE_LIMIT),
+          },
+        },
+      }
     case "source.updated":
       return { resync: false, state: { ...next, source: event.data } }
     case "device.updated": {

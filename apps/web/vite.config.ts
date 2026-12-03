@@ -11,6 +11,10 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  build: {
+    // Plotly and three are lazy-loaded chunks (diagnostics / 3D view); the app shell stays small.
+    chunkSizeWarningLimit: 1300,
+  },
   test: {
     include: ["src/**/*.test.ts"],
     environment: "node",

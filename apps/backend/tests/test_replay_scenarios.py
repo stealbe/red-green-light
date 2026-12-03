@@ -112,3 +112,19 @@ def test_core_game_logic_knows_nothing_about_providers_or_replay():
 def test_replay_provider_does_not_import_coordinator_or_game_engine():
     imported = imported_modules(BACKEND / "providers" / "replay.py")
     assert not any(m.startswith(("services", "rlgl_core.game")) for m in imported)
+
+
+@pytest.mark.asyncio
+async def test_positions_are_advertised_only_by_recordings_that_contain_them():
+    from rlgl_core.contracts.sources import SourceConfig
+
+    async def capabilities(dataset_id: str):
+        provider = ReplayProvider(ScenarioCatalog(SCENARIOS_DIR), session_time_ms=lambda: 0)
+        await provider.open(
+            SourceConfig(source_id="x", mode=SourceMode.REPLAY, dataset_id=dataset_id)
+        )
+        return provider.capabilities
+
+    assert (await capabilities("a-walk-to-finish")).supports_position
+    assert not (await capabilities("a-finish-win")).supports_position
+    assert not (await capabilities("b-red-violation")).supports_position

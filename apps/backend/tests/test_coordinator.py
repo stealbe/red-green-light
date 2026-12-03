@@ -143,6 +143,22 @@ async def test_detection_results_are_sampled(coord, clock, make_obs, drain, type
 
 
 @pytest.mark.asyncio
+async def test_detection_sampling_is_per_track(coord, clock, make_obs, drain, types):
+    await coord.set_config(
+        coord.config().model_copy(update={"game_mode": GameMode.A, "player_count": 2})
+    )
+    await coord.start_game()
+    await advance_to(coord, clock, GREEN_1 + 300)
+    subscriber = coord.bus.subscribe()
+    base = coord.engine.session_time_ms()
+    for track in ("track-1", "track-2"):  # same instant, different lanes
+        await coord.ingest(make_obs(coord, MotionState.STILL, track=track, time_ms=base))
+    await coord.ingest(make_obs(coord, MotionState.MOVE, track="track-1", time_ms=base))  # <200 ms
+    published = [e for e in drain(subscriber) if e["type"] == "detection.result"]
+    assert sorted(e["data"]["trackId"] for e in published) == ["track-1", "track-2"]
+
+
+@pytest.mark.asyncio
 async def test_b_manual_finish_only_in_green(coord, clock):
     await coord.start_game()
     with pytest.raises(AppError) as error:

@@ -16,6 +16,8 @@ Base prefix `/api` (existing `/api/status` preserved). Proposed contract v1; JSO
 | POST | /api/source | source selection | 200 SourceStatus |
 | POST | /api/source/calibrate | — | 202 SourceStatus |
 | GET | /api/players | — | 200 session participant list |
+| GET | /api/device | — | 200 DeviceStatus (404 `NO_DEVICE` when no controller is configured) |
+| POST | /api/device/virtual/link | `{"up": bool}` | 200 DeviceStatus; engineering aid, virtual controller only, disabled in production |
 
 Configuration and source changes are allowed only in IDLE; if sourceMode changes use `/api/source` (atomic update of effective config), not an inconsistent config update. `/api/config` rejects a differing sourceMode. Calibration runs asynchronously and exposes progress via status/WS; mock may immediately report ready. Starting requires a ready compatible source and valid roster/config. B permits no explicit roster for zone scope or one participant; A requires 2–4 participants and a compatible identity/position capability. If unsupported, return 409; do not silently emulate sensing. Stop/reset close the old source session and invalidate its observations. No public raw-observation ingestion route is planned for v1; use internal ports.
 

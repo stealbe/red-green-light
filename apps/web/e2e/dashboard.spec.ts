@@ -144,3 +144,26 @@ test("timings are locked while a round runs", async ({ page }) => {
   await page.getByRole("button", { name: "Start round" }).click()
   await expect(page.getByLabel("Countdown (s)")).toBeDisabled()
 })
+
+test("diagnostics chart and the field view render during a replayed round", async ({ page }) => {
+  await openDashboard(page)
+  await page.getByLabel("Source", { exact: true }).selectOption("replay")
+  await page.getByLabel("Replay dataset").selectOption("a-walk-to-finish")
+  await page.getByRole("button", { name: "Apply recommended config" }).click()
+  await page.getByRole("button", { name: "Start round" }).click()
+
+  await expect(page.getByTestId("field-canvas")).toBeVisible()
+  await expect(page.getByTestId("field-note")).toContainText("Positions come from the source")
+  await expect(page.getByTestId("diagnostics-chart")).toHaveClass(/js-plotly-plot/, {
+    timeout: 15_000,
+  })
+  await expect(page.getByText("Winner — player 2")).toBeVisible({ timeout: 20_000 })
+  // trace names are the track IDs; one phase band per phase that happened
+  await expect(page.getByTestId("diagnostics-chart")).toContainText("track-b")
+})
+
+test("a source without positions says so instead of inventing them", async ({ page }) => {
+  await openDashboard(page)
+  await page.getByRole("button", { name: "Start round" }).click()
+  await expect(page.getByTestId("field-note")).toContainText("reports no positions")
+})

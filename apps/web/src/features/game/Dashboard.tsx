@@ -2,7 +2,9 @@ import { Button } from "@/components/ui/button"
 import { useGameStore } from "@/stores/gameStore"
 import { Controls } from "./Controls"
 import { DeviceCard } from "./DeviceCard"
+import { DiagnosticsCard } from "./DiagnosticsCard"
 import { EventLog } from "./EventLog"
+import { FieldCard } from "./FieldCard"
 import { PlayersCard } from "./PlayersCard"
 import { StatusBar } from "./StatusBar"
 import { TimingsCard } from "./TimingsCard"
@@ -33,6 +35,8 @@ export function Dashboard() {
         <Controls />
         <PlayersCard />
         <DeviceCard />
+        <FieldCard />
+        <DiagnosticsCard />
         <EventLog />
         <TimingsCard />
       </div>

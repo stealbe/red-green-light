@@ -166,6 +166,8 @@ through pull requests.
 
 ## Project Status
 
-Game engine (modes A/B), coordinator, mock source, REST API and WebSocket stream are implemented
-and tested. Web dashboard, 3D visualization and RF integration are in progress. See
-`docs/implementation.md` for the roadmap.
+Game engine (modes A/B), coordinator, mock and replay sources, REST API, WebSocket stream, hardware
+controller (virtual, JSON-lines transport, host-tested firmware core), web dashboard (controls,
+virtual device, timing editor, motion timeline, provisional 3D field view) and Playwright e2e are
+implemented and tested. RF integration, the agreed scene manifest and physical hardware are pending
+other owners. See `docs/implementation.md` for the roadmap.

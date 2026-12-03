@@ -274,3 +274,123 @@ describe("device.updated", () => {
     expect(gap.state.device).toBeNull()
   })
 })
+
+describe("history for diagnostics", () => {
+  const countdown = snapshot({
+    phase: "countdown",
+    sessionTimeMs: 100,
+    phaseEndsAtSessionMs: 1000,
+    lastEventSequence: 10,
+  })
+
+  function from(first: GameSnapshot) {
+    return reduceEvent(initialStreamState, event("system.snapshot", 10, { game: first, source }), 1)
+      .state
+  }
+
+  it("chains phases on the previous deadline, so boundaries stay exact", () => {
+    let state = from(countdown)
+    expect(state.history.spans).toEqual([{ phase: "countdown", startMs: 0, endMs: 1000 }])
+    const green = snapshot({ phase: "green", sessionTimeMs: 1030, phaseEndsAtSessionMs: 3000 })
+    state = reduceEvent(state, event("game.state", 11, green), 2).state
+    const red = snapshot({ phase: "red", sessionTimeMs: 3540, phaseEndsAtSessionMs: 4500 })
+    state = reduceEvent(state, event("game.state", 12, red), 3).state
+    expect(state.history.spans).toEqual([
+      { phase: "countdown", startMs: 0, endMs: 1000 },
+      { phase: "green", startMs: 1000, endMs: 3000 },
+      { phase: "red", startMs: 3000, endMs: 4500 },
+    ])
+  })
+
+  it("does not add a span for a snapshot of the same phase", () => {
+    let state = from(countdown)
+    state = reduceEvent(
+      state,
+      event("game.state", 11, snapshot({ ...countdown, revision: 4 })),
+      2,
+    ).state
+    expect(state.history.spans).toHaveLength(1)
+  })
+
+  it("ends the current span early when the round is cut short", () => {
+    let state = from(snapshot({ phase: "red", sessionTimeMs: 3600, phaseEndsAtSessionMs: 4500 }))
+    const finished = snapshot({
+      phase: "finished",
+      sessionTimeMs: 4010,
+      phaseEndsAtSessionMs: null,
+      result: { reason: "violation", winnerId: null, finishedAtSessionMs: 4000 },
+    })
+    state = reduceEvent(state, event("game.state", 11, finished), 2).state
+    expect(state.history.spans).toEqual([
+      { phase: "red", startMs: 3600, endMs: 4000 },
+      { phase: "finished", startMs: 4000, endMs: null },
+    ])
+  })
+
+  it("collects sampled observations (bounded) and violations, and resets on a new round", () => {
+    let state = from(countdown)
+    for (let seq = 11; seq < 11 + 700; seq++) {
+      const observation = {
+        observationId: `o-${seq}`,
+        sessionId: "s-1",
+        sourceId: "mock-1",
+        sequence: seq,
+        sessionTimeMs: seq * 10,
+        scope: "zone" as const,
+        trackId: null,
+        motion: "still" as const,
+        confidence: 0.9,
+        quality: "valid" as const,
+        zoneId: null,
+      }
+      state = reduceEvent(state, event("detection.result", seq, observation), 2).state
+    }
+    expect(state.history.samples).toHaveLength(600)
+    expect(state.history.samples.at(-1)?.t).toBe(710 * 10)
+
+    state = reduceEvent(
+      state,
+      event("game.violation", 711, { playerId: "1", phase: "red", observationId: "o-1" }),
+      2,
+    ).state
+    expect(state.history.violations).toEqual([{ t: 1500, playerId: "1" }])
+
+    state = reduceEvent(
+      state,
+      event("game.started", 712, { sessionId: "s-2", config: {} as never }),
+      2,
+    ).state
+    expect(state.history.samples).toEqual([])
+    expect(state.history.violations).toEqual([])
+  })
+
+  it("starts from nothing in IDLE", () => {
+    const idle = snapshot({
+      phase: "idle",
+      sessionId: null,
+      sessionTimeMs: null,
+      phaseEndsAtSessionMs: null,
+      roundEndsAtSessionMs: null,
+      players: [],
+    })
+    expect(from(idle).history.spans).toEqual([])
+  })
+})
+
+describe("event log", () => {
+  it("starts fresh when a new round starts", () => {
+    let state = connected()
+    state = reduceEvent(
+      state,
+      event("game.violation", 11, { playerId: "1", phase: "red", observationId: "o-1" }),
+      1,
+    ).state
+    expect(state.log).toHaveLength(1)
+    state = reduceEvent(
+      state,
+      event("game.started", 12, { sessionId: "s-2", config: {} as never }),
+      2,
+    ).state
+    expect(state.log.map((entry) => entry.text)).toEqual(["Round started"])
+  })
+})

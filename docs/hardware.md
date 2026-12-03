@@ -36,6 +36,10 @@ Other commands: `display.set` with light off/green/red, phase and remaining time
 
 Start with in-memory virtual controller. For Wokwi/physical integration choose a transport supported by tested target (serial JSON lines or authenticated local network bridge are candidates, not selected). Keep transport independent of command schema. Firmware uses C/C++, ESP-IDF, FreeRTOS, peripheral drivers and a command dispatcher. Wokwi simulation can inject MOVE/STILL/UNKNOWN for controller demonstration, but must label these as virtual and not claim raw CSI. If Wokwi cannot connect to live backend in chosen configuration, use an explicit recorded command playback demonstration and state the limitation.
 
+## Implemented (software side)
+
+`services/device_supervisor.py` is a pure consumer of the event bus: it turns each published `game.state` into a desired display (`build_display`), sends it through any `HardwareController`, and publishes `device.updated`. Mode B does not use the controller; mode A drives it. Behaviour that is covered by tests: one-shot sound cues per phase entry and for A violations; silent keep-alives (every 5 s) refresh the device TTL (15 s) and the remaining-time value; retries reuse the same `commandId`; after a disconnect the latest state is re-sent without replaying sounds; a command-expiry or link loss puts the device into the safe indication (everything off, no audio); an unreachable controller is reported but never changes scoring. `adapters/virtual.py` implements the firmware semantics in memory, `adapters/jsonl_stream.py` carries the same command/ack schema over a JSON-lines byte stream (TCP now; serial/RFC2217 bridges can plug in as an `open_connection`). Select with `DEVICE_KIND=virtual|tcp`, `DEVICE_TCP_HOST`, `DEVICE_TCP_PORT`, `DEVICE_TTL_S`. Firmware: see `firmware/README.md` (protocol core is compiled and tested on the host; ESP32/Wokwi build is UNVERIFIED).
+
 ## Verification gates
 
 - Virtual: green/red/grace, timer, violation, finish, reset, disconnect.

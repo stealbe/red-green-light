@@ -119,7 +119,8 @@ class Coordinator:
         self._generation = 0
         self._last_sequence: dict[str, int] = {}
         self._zone_motion = MotionState.UNKNOWN
-        self._last_detection_ms: int | None = None
+        # Diagnostics sampling is per lane (source + track): one slow track must not hide another.
+        self._last_detection_ms: dict[tuple[str, str | None], int] = {}
         self._consumer: asyncio.Task[None] | None = None
         self._tick_task: asyncio.Task[None] | None = None
 
@@ -318,7 +319,7 @@ class Coordinator:
     def _reset_round_state(self) -> None:
         self._last_sequence = {}
         self._zone_motion = MotionState.UNKNOWN
-        self._last_detection_ms = None
+        self._last_detection_ms = {}
 
     def _config_for_roster(self, roster: Sequence[str] | None) -> GameConfig:
         config = self.engine.get_state().config
@@ -499,10 +500,11 @@ class Coordinator:
         self.bus.publish("game.state", make_data=self._snapshot, **self._context())
 
     def _publish_detection(self, observation: MotionObservation) -> None:
-        last = self._last_detection_ms
+        lane = (observation.source_id, observation.track_id)
+        last = self._last_detection_ms.get(lane)
         if last is not None and observation.session_time_ms - last < self.detection_interval_ms:
             return
-        self._last_detection_ms = observation.session_time_ms
+        self._last_detection_ms[lane] = observation.session_time_ms
         self.bus.publish(
             "detection.result",
             observation,

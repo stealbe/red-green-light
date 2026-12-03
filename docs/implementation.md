@@ -61,8 +61,11 @@ Suggested commits: `docs: define software architecture and integration contracts
 | WebSocket `/ws/events` (snapshot first, ordered events, heartbeat, slow-client drop) | done |
 | Frontend dashboard (A/B), Zustand store, REST/WS client | done |
 | Observation replay source (isolated provider, scripted scenarios, dataset API) | done |
-| Virtual controller, Wokwi firmware | next |
-| 3D visualizer, Plotly diagnostics, RF/physical adapters | later |
+| Hardware controller: DeviceSupervisor + VirtualController + JSON-lines transport, `device.updated` | done |
+| Firmware protocol core (host-tested), ESP32/Wokwi project | core done; ESP32/Wokwi build UNVERIFIED |
+| Web: virtual device card, timing editor, Plotly motion timeline, provisional 3D field view | done |
+| Playwright e2e (CI job) | done |
+| 3D scene manifest (D07), real RF/physical adapters, track association policy (D06), deployment auth (D10) | blocked on other owners |
 
 Implementation decisions: the engine does not associate tracks with players or filter by sequence (coordinator does, via `bind_track`); the mock identity mapping is player *i* ↔ `track-i`, other sources return 409 `IDENTITY_UNVERIFIED` for mode A until an association policy is approved. Live deadlines use a monotonic clock. Only `mock` sources are selectable; other modes return 409 `UNSUPPORTED_SOURCE`.
 
