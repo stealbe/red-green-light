@@ -18,7 +18,7 @@ export function PlayersCard() {
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           Players
-          {game && game.phase !== "idle" && (
+          {game && game.gameMode === "B" && game.phase !== "idle" && (
             <Badge variant="outline">Zone motion: {game.zoneMotion}</Badge>
           )}
         </CardTitle>

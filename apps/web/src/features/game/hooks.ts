@@ -12,6 +12,7 @@ export function useRealtime(): void {
         if (status === "live") {
           void store.loadConfig()
           void store.loadDatasets()
+          void store.loadDevice()
         }
       },
       onEvent: (event) => {

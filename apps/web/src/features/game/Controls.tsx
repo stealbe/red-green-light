@@ -13,8 +13,8 @@ const SCENARIOS = [
 ]
 
 const SOURCES: { mode: SourceMode; label: string }[] = [
-  { mode: "mock", label: "Mock (engineering)" },
-  { mode: "replay", label: "Replay (observations)" },
+  { mode: "mock", label: "Mock" },
+  { mode: "replay", label: "Replay" },
 ]
 
 const selectClass =

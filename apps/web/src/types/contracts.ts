@@ -81,6 +81,24 @@ export interface SourceStatus {
   message: string | null
 }
 
+export type LightState = "off" | "green" | "red"
+export type SoundCue = "none" | "green" | "red" | "violation" | "finish"
+
+export interface DeviceDisplay {
+  light: LightState
+  phase: GamePhase
+  remainingMs: number | null
+  soundCue: SoundCue
+  message: string | null
+  winnerId: string | null
+}
+
+export interface DeviceStatus {
+  connected: boolean
+  display: DeviceDisplay | null
+  errorCode: string | null
+}
+
 export interface DatasetInfo {
   datasetId: string
   description: string
@@ -128,8 +146,9 @@ export type ServerEvent =
       "system.heartbeat",
       { serverTimeMs: number; latestSequence: number; health: "ok" | "degraded" | "error" }
     >
+  | Envelope<"device.updated", DeviceStatus>
   // Known on the wire but not used by the dashboard yet.
-  | Envelope<"tracking.frame" | "device.updated", unknown>
+  | Envelope<"tracking.frame", unknown>
 
 export interface ApiErrorBody {
   error: { code: string; message: string; details: unknown }

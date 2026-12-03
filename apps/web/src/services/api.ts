@@ -3,6 +3,7 @@ import type {
   ApiErrorBody,
   GameConfig,
   DatasetInfo,
+  DeviceStatus,
   GameSnapshot,
   SourceMode,
   SourceStatus,
@@ -63,6 +64,8 @@ export const api = {
   finish: () => request<GameSnapshot>("POST", "/game/finish"),
   getConfig: () => request<GameConfig>("GET", "/config"),
   setConfig: (config: GameConfig) => request<GameConfig>("POST", "/config", config),
+  getDevice: () => request<DeviceStatus>("GET", "/device"),
+  setVirtualLink: (up: boolean) => request<DeviceStatus>("POST", "/device/virtual/link", { up }),
   getDatasets: () => request<DatasetInfo[]>("GET", "/source/datasets"),
   selectSource: (mode: SourceMode, target: { scenarioId?: string; datasetId?: string } = {}) =>
     request<SourceStatus>("POST", "/source", { mode, ...target }),

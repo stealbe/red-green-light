@@ -1,9 +1,11 @@
 import { Button } from "@/components/ui/button"
 import { useGameStore } from "@/stores/gameStore"
 import { Controls } from "./Controls"
+import { DeviceCard } from "./DeviceCard"
 import { EventLog } from "./EventLog"
 import { PlayersCard } from "./PlayersCard"
 import { StatusBar } from "./StatusBar"
+import { TimingsCard } from "./TimingsCard"
 import { TrafficLight } from "./TrafficLight"
 import { useRealtime } from "./hooks"
 
@@ -30,7 +32,9 @@ export function Dashboard() {
         <TrafficLight />
         <Controls />
         <PlayersCard />
+        <DeviceCard />
         <EventLog />
+        <TimingsCard />
       </div>
     </main>
   )

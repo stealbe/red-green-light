@@ -1,4 +1,11 @@
-import type { GameSnapshot, MotionObservation, ServerEvent, SourceStatus } from "@/types/contracts"
+import type {
+  DeviceStatus,
+  GameSnapshot,
+  MotionObservation,
+  ServerEvent,
+  SoundCue,
+  SourceStatus,
+} from "@/types/contracts"
 
 export interface LogEntry {
   /** Unique within a connection: the event sequence. */
@@ -16,6 +23,12 @@ export interface StreamState {
   /** performance.now() when `game` was last replaced (for local clock extrapolation). */
   gameReceivedAtMs: number
   lastObservation: MotionObservation | null
+  /** Virtual/physical controller state from device.updated (null until known). */
+  device: DeviceStatus | null
+  /** performance.now() when `device` was last replaced (for the local timer). */
+  deviceReceivedAtMs: number
+  /** Latest non-silent sound cue; `sequence` makes repeated cues distinguishable. */
+  lastCue: { cue: Exclude<SoundCue, "none">; sequence: number; atMs: number } | null
   health: "ok" | "degraded" | "error"
   error: string | null
   log: LogEntry[]
@@ -27,6 +40,9 @@ export const initialStreamState: StreamState = {
   lastSequence: -1,
   gameReceivedAtMs: 0,
   lastObservation: null,
+  device: null,
+  deviceReceivedAtMs: 0,
+  lastCue: null,
   health: "ok",
   error: null,
   log: [],
@@ -123,6 +139,18 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
       return { resync: false, state: { ...next, lastObservation: event.data } }
     case "source.updated":
       return { resync: false, state: { ...next, source: event.data } }
+    case "device.updated": {
+      const cue = event.data.display?.soundCue ?? "none"
+      return {
+        resync: false,
+        state: {
+          ...next,
+          device: event.data,
+          deviceReceivedAtMs: nowMs,
+          lastCue: cue === "none" ? next.lastCue : { cue, sequence: event.sequence, atMs: nowMs },
+        },
+      }
+    }
     case "system.error":
       return {
         resync: false,

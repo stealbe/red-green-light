@@ -213,3 +213,64 @@ describe("reduceRestSnapshot", () => {
     expect(state.game?.sessionId).toBe("s-1")
   })
 })
+
+describe("device.updated", () => {
+  const display = {
+    light: "green" as const,
+    phase: "green" as const,
+    remainingMs: 1500,
+    soundCue: "green" as const,
+    message: null,
+    winnerId: null,
+  }
+
+  it("stores the device state and remembers the latest audible cue", () => {
+    const { state } = reduceEvent(
+      connected(),
+      event("device.updated", 11, { connected: true, display, errorCode: null }),
+      500,
+    )
+    expect(state.device?.display?.light).toBe("green")
+    expect(state.deviceReceivedAtMs).toBe(500)
+    expect(state.lastCue).toEqual({ cue: "green", sequence: 11, atMs: 500 })
+  })
+
+  it("keeps the previous cue when a later update is silent", () => {
+    let state = reduceEvent(
+      connected(),
+      event("device.updated", 11, { connected: true, display, errorCode: null }),
+      500,
+    ).state
+    state = reduceEvent(
+      state,
+      event("device.updated", 12, {
+        connected: true,
+        display: { ...display, soundCue: "none" },
+        errorCode: null,
+      }),
+      900,
+    ).state
+    expect(state.lastCue?.sequence).toBe(11)
+    expect(state.deviceReceivedAtMs).toBe(900)
+  })
+
+  it("shows a disconnected device with its error code", () => {
+    const { state } = reduceEvent(
+      connected(),
+      event("device.updated", 11, { connected: false, display: null, errorCode: "LINK_DOWN" }),
+      1,
+    )
+    expect(state.device).toMatchObject({ connected: false, errorCode: "LINK_DOWN" })
+  })
+
+  it("follows the same ordering rules as every other event", () => {
+    const base = connected()
+    const gap = reduceEvent(
+      base,
+      event("device.updated", 15, { connected: true, display: null, errorCode: null }),
+      1,
+    )
+    expect(gap.resync).toBe(true)
+    expect(gap.state.device).toBeNull()
+  })
+})

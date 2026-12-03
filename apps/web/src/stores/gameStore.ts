@@ -23,10 +23,14 @@ interface GameStore extends StreamState {
   applyEvent(event: ServerEvent): boolean
   loadConfig(): Promise<void>
   loadDatasets(): Promise<void>
+  loadDevice(): Promise<void>
+  setLink(up: boolean): Promise<void>
   start(): Promise<void>
   stop(): Promise<void>
   reset(): Promise<void>
   finish(): Promise<void>
+  /** Save a partial config change (IDLE only; the server validates the result). */
+  saveConfig(change: Partial<GameConfig>): Promise<void>
   setMode(mode: GameMode): Promise<void>
   setPlayerCount(count: number): Promise<void>
   /** Select a source: a mock scenario id or a replay dataset id. */
@@ -90,6 +94,19 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
     },
 
+    async loadDevice() {
+      try {
+        set({ device: await api.getDevice(), deviceReceivedAtMs: performance.now() })
+      } catch {
+        // No controller configured (404): the panel simply stays empty.
+      }
+    },
+
+    setLink: (up) =>
+      command(async () => {
+        set({ device: await api.setVirtualLink(up), deviceReceivedAtMs: performance.now() })
+      }),
+
     async loadDatasets() {
       try {
         set({ datasets: await api.getDatasets() })
@@ -105,6 +122,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       await get().loadConfig()
     },
     finish: () => command(() => api.finish()),
+    saveConfig: (change) => updateConfig(change),
     setMode: (gameMode) => updateConfig({ gameMode }),
     setPlayerCount: (playerCount) => updateConfig({ playerCount }),
     setSource: async (mode, id) => {

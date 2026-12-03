@@ -26,6 +26,7 @@ try {
     Invoke-Check "TypeScript" { npm run typecheck }
     Invoke-Check "Vitest" { npm run test }
     Invoke-Check "Vite Build" { npm run build }
+    if ($env:RLGL_E2E -eq "1") { Invoke-Check "Playwright" { npm run e2e } }
 }
 finally {
     Pop-Location
