@@ -3,13 +3,18 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from rlgl_core.contracts.api import GameSnapshot, SourceSelection, StartGameRequest
+from rlgl_core.contracts.base import ContractModel
 from rlgl_core.contracts.config import GameConfig
 from rlgl_core.contracts.game import PlayerState
+from rlgl_core.contracts.hardware import DeviceStatus
 from rlgl_core.contracts.sources import SourceStatusPayload
 
+from adapters.virtual import VirtualController
 from config import settings
 from providers.base import DatasetInfo
 from services.coordinator import Coordinator
+from services.device_supervisor import DeviceSupervisor
+from services.errors import AppError
 
 router = APIRouter(prefix="/api")
 
@@ -95,3 +100,31 @@ async def calibrate_source(coordinator: Coord) -> SourceStatusPayload:
 @router.get("/players")
 async def get_players(coordinator: Coord) -> tuple[PlayerState, ...]:
     return coordinator.players()
+
+
+def get_device(request: Request) -> DeviceSupervisor:
+    device = request.app.state.device
+    if device is None:
+        raise AppError(404, "NO_DEVICE", "No hardware controller is configured.")
+    return device
+
+
+Device = Annotated[DeviceSupervisor, Depends(get_device)]
+
+
+class LinkRequest(ContractModel):
+    up: bool
+
+
+@router.get("/device")
+async def get_device_status(device: Device) -> DeviceStatus:
+    return device.status
+
+
+@router.post("/device/virtual/link")
+async def set_virtual_link(body: LinkRequest, device: Device) -> DeviceStatus:
+    """Engineering aid: simulate losing/restoring the link of the *virtual* controller."""
+    if settings.app_env == "production" or not isinstance(device.controller, VirtualController):
+        raise AppError(404, "NOT_AVAILABLE", "Only available for the virtual controller.")
+    device.controller.set_link(body.up)
+    return device.status

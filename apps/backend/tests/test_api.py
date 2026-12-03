@@ -9,7 +9,7 @@ GREEN_1 = 1000
 @pytest.fixture
 def api(make_coordinator, clock):
     coordinator = make_coordinator()
-    with TestClient(create_app(coordinator)) as client:
+    with TestClient(create_app(coordinator, with_device=False)) as client:
         client.coordinator = coordinator
         client.clock = clock
         yield client

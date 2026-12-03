@@ -7,7 +7,7 @@ from main import create_app
 @pytest.fixture
 def api(make_coordinator):
     coordinator = make_coordinator(heartbeat_interval_s=0.05)
-    with TestClient(create_app(coordinator)) as client:
+    with TestClient(create_app(coordinator, with_device=False)) as client:
         client.coordinator = coordinator
         yield client
 

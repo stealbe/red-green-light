@@ -5,22 +5,52 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from adapters.jsonl_stream import JsonLinesController, tcp_connection
+from adapters.virtual import VirtualController
 from api.errors import register_error_handlers
 from api.routes import router as api_router
 from config import settings
 from services.coordinator import Coordinator
+from services.device_supervisor import DeviceSupervisor
 from ws.events import router as ws_router
 
 
-def create_app(coordinator: Coordinator | None = None) -> FastAPI:
+def build_device(coordinator: Coordinator) -> DeviceSupervisor:
+    """Wire the configured hardware controller to the supervisor (both directions)."""
+
+    def report(status):  # device-initiated changes (link loss, command expiry)
+        supervisor.report(status)
+
+    if settings.device_kind == "tcp":
+        controller = JsonLinesController(
+            tcp_connection(settings.device_tcp_host, settings.device_tcp_port), on_change=report
+        )
+    else:
+        controller = VirtualController(ttl_s=settings.device_ttl_s, on_change=report)
+    supervisor = DeviceSupervisor(coordinator, controller)
+    return supervisor
+
+
+def create_app(
+    coordinator: Coordinator | None = None,
+    *,
+    device: DeviceSupervisor | None = None,
+    with_device: bool = True,
+) -> FastAPI:
     coordinator = coordinator if coordinator is not None else Coordinator()
+    if device is None and with_device:
+        device = build_device(coordinator)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await coordinator.startup()
+        if device is not None:
+            await device.start()
         try:
             yield
         finally:
+            if device is not None:
+                await device.stop()
             await coordinator.shutdown()
 
     app = FastAPI(
@@ -31,6 +61,7 @@ def create_app(coordinator: Coordinator | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.coordinator = coordinator
+    app.state.device = device
 
     app.add_middleware(
         CORSMiddleware,

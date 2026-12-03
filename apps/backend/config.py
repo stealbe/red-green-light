@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Server-side allowlisted scenario assets for the replay source (never user-supplied paths).
     scenarios_dir: Path = BASE_DIR.parent.parent / "simulation" / "scenarios"
+    # Hardware controller: "virtual" (in-memory, shown in the UI) or "tcp" (JSON-lines bridge).
+    device_kind: Literal["virtual", "tcp"] = "virtual"
+    device_tcp_host: str = "127.0.0.1"
+    device_tcp_port: int = 4000
+    device_ttl_s: float = 15.0
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
