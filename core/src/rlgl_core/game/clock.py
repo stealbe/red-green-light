@@ -1,3 +1,4 @@
+import time
 from typing import Protocol
 
 
@@ -6,10 +7,17 @@ class Clock(Protocol):
 
 
 class SystemClock(Clock):
-    def now_ms(self) -> int:
-        import time
+    """Wall-clock time (UTC ms). Use MonotonicClock for live game deadlines."""
 
+    def now_ms(self) -> int:
         return int(time.time() * 1000)
+
+
+class MonotonicClock(Clock):
+    """Monotonic time in ms; immune to system clock adjustments. For live deadlines."""
+
+    def now_ms(self) -> int:
+        return int(time.monotonic() * 1000)
 
 
 class ManualClock(Clock):

@@ -85,6 +85,10 @@ class GameEngine:
     def get_state(self) -> GameSession:
         return self.session
 
+    def session_time_ms(self) -> int:
+        """Elapsed milliseconds of the current session on the injected clock."""
+        return self._session_now_ms()
+
     def get_active_players(self) -> tuple[PlayerState, ...]:
         return tuple(p for p in self.session.players if p.status == PlayerStatus.ACTIVE)
 
@@ -96,7 +100,11 @@ class GameEngine:
         self.timing = Timing(seed=config.seed)
         self.rules = rules_for(config.game_mode)
         self.session = self.session.model_copy(
-            update={"config": config, "players": self._init_players(config)}
+            update={
+                "config": config,
+                "players": self._init_players(config),
+                "revision": self.session.revision + 1,
+            }
         )
 
     def start(
