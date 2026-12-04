@@ -1,10 +1,22 @@
 import react from "@vitejs/plugin-react"
+import { createLogger } from "vite"
 import { defineConfig } from "vitest/config"
 import path from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 
+// A browser tab that reloads or closes mid-WebSocket makes the dev proxy log a stack trace
+// (ECONNABORTED/ECONNRESET/EPIPE). It is harmless and only buries real problems, so it is
+// dropped. ECONNREFUSED (backend not running) is deliberately still shown.
+const logger = createLogger()
+const logError = logger.error
+logger.error = (msg, options) => {
+  if (msg.includes("ws proxy") && /ECONNABORTED|ECONNRESET|EPIPE/.test(msg)) return
+  logError(msg, options)
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  customLogger: logger,
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
