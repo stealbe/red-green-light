@@ -4,6 +4,7 @@ Base prefix `/api` (existing `/api/status` preserved). Proposed contract v1; JSO
 
 | Method | Route | Request | Success |
 |---|---|---|---|
+| GET | /health | — | 200 `{"status":"ok"}` liveness probe (root path, not under `/api`; checks nothing else) |
 | GET | /api/status | — | 200 system status and capabilities |
 | GET | /api/game | — | 200 GameSnapshot |
 | POST | /api/game/start | optional roster | 200 GameSnapshot |

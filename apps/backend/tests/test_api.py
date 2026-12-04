@@ -37,6 +37,13 @@ def test_status_keeps_legacy_fields_and_adds_source(api):
     assert data["source"]["capabilities"]["zoneMotion"] is True
 
 
+def test_health_probe_is_plain_liveness_outside_the_api_prefix(api):
+    response = api.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert api.get("/api/health").status_code == 404  # lives at the conventional root path only
+
+
 def test_idle_snapshot(api):
     data = api.get("/api/game").json()
     assert data["phase"] == "idle"

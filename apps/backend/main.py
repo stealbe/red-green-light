@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from adapters.jsonl_stream import JsonLinesController, tcp_connection
 from adapters.virtual import VirtualController
 from api.errors import register_error_handlers
+from api.routes import health_router
 from api.routes import router as api_router
 from config import settings
 from services.coordinator import Coordinator
@@ -71,6 +72,7 @@ def create_app(
         allow_headers=["*"],
     )
     register_error_handlers(app)
+    app.include_router(health_router)
     app.include_router(api_router)
     app.include_router(ws_router)
     return app

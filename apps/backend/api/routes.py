@@ -18,6 +18,15 @@ from services.errors import AppError
 
 router = APIRouter(prefix="/api")
 
+# Liveness probe outside /api, for launch scripts and tools that poll a conventional path.
+health_router = APIRouter()
+
+
+@health_router.get("/health")
+async def health() -> dict[str, str]:
+    """The process is up and serving. No dependencies are checked (use /api/status for state)."""
+    return {"status": "ok"}
+
 
 def get_coordinator(request: Request) -> Coordinator:
     return request.app.state.coordinator
