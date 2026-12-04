@@ -128,8 +128,10 @@ visitor's browser on simulated data (no backend, no WebSocket, no real Wi-Fi mea
 
 ```powershell
 cd apps/web
-npm run dev:landing      # http://localhost:5174/red-green-light/
+npm ci                   # once
+npm run dev:landing      # http://localhost:5174/red-green-light/  (hot reload)
 npm run build:landing    # output in apps/web/dist-landing
+npm run preview:landing  # http://localhost:4173/red-green-light/  (the production build)
 npm run e2e:landing      # builds, serves under /red-green-light/ and tests it in Chromium
 ```
 

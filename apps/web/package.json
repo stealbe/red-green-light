@@ -16,7 +16,8 @@
     "e2e": "playwright test",
     "e2e:landing": "playwright test -c playwright.landing.config.ts",
     "dev:landing": "vite -c vite.landing.config.ts",
-    "build:landing": "vite build -c vite.landing.config.ts"
+    "build:landing": "vite build -c vite.landing.config.ts",
+    "preview:landing": "vite preview -c vite.landing.config.ts --port 4173 --strictPort"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
