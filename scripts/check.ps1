@@ -50,6 +50,10 @@ try {
     Invoke-Check "JSON Schema Export" {
         uv run --locked python ../../core/tools/export_schemas.py
     }
+
+    Invoke-Check "Golden Traces Export" {
+        uv run --locked python ../../core/tools/export_golden.py
+    }
 }
 finally {
     Pop-Location

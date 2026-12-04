@@ -99,6 +99,12 @@ jobs:
       - name: Verify JSON schemas
         run: git diff --exit-code -- ../../docs/schemas
 
+      - name: Export golden engine traces
+        run: uv run --locked python ../../core/tools/export_golden.py
+
+      - name: Verify golden engine traces (the TypeScript port is tested against them)
+        run: test -z "$(git status --porcelain -- ../../simulation/golden)"
+
   e2e:
     name: End-to-end (Playwright)
     runs-on: ubuntu-latest
