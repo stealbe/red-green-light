@@ -21,7 +21,9 @@ const FAST: GameConfig = {
 
 const servers: DemoServer[] = []
 
-function setup(options: { scenarios?: Scenario[]; config?: GameConfig } = {}) {
+function setup(
+  options: { scenarios?: Scenario[]; config?: GameConfig; calibrationMs?: number } = {},
+) {
   const clock = new ManualClock(1_000_000)
   const server = new DemoServer({
     clock,
@@ -29,6 +31,7 @@ function setup(options: { scenarios?: Scenario[]; config?: GameConfig } = {}) {
     now: () => 1_700_000_000_000,
     config: options.config ?? FAST,
     scenarios: options.scenarios,
+    calibrationMs: options.calibrationMs ?? 0, // instant: most tests are about the game
   })
   servers.push(server)
   const events: ServerEvent[] = []
@@ -194,13 +197,32 @@ describe("mode A", () => {
     expect(players.map((p) => p.status)).toEqual(["active", "eliminated"])
   })
 
-  it("the first player to reach the finish zone during GREEN wins", async () => {
-    const ctx = setup()
+  it("the first player to run into the finish zone during GREEN wins", async () => {
+    // A long GREEN: running the 7 m to the finish line takes about 5 s at 1.4 m/s.
+    const ctx = setup({ config: { ...FAST, greenMinMs: 20_000, greenMaxMs: 20_000 } })
     await startA(ctx)
-    ctx.runTo(1500)
-    ctx.server.driveLane("track-1", { moving: true, atFinish: true })
-    ctx.run(200)
-    expect((await ctx.server.stop()).result).toMatchObject({ reason: "winner", winnerId: "1" })
+    ctx.runTo(1100)
+    ctx.server.driveLane("track-1", { moving: true })
+    ctx.run(3000)
+    const midway = (await ctx.server.getDevice(), ctx.server["snapshot"]())
+    expect(midway.result).toBeNull()
+    expect(midway.players[0].position?.y).toBeGreaterThan(2)
+    expect(midway.players[0].zoneId).toBe("playfield")
+    ctx.run(4000)
+    const snapshot = await ctx.server.stop()
+    expect(snapshot.result).toMatchObject({ reason: "winner", winnerId: "1" })
+    expect(snapshot.players[0]).toMatchObject({ status: "finished", zoneId: "finish" })
+    expect(snapshot.players[0].position?.y).toBeGreaterThanOrEqual(7)
+    expect(snapshot.players[1]).toMatchObject({ status: "active", position: { y: 0 } })
+  })
+
+  it("only mode A reports positions; the zone observation of build B has none", async () => {
+    const b = setup()
+    await b.server.start()
+    b.run(1500)
+    b.server.driveLane("zone", { moving: true })
+    b.run(1500)
+    expect((await b.server.stop()).players[0].position).toBeNull()
   })
 
   it("rejects host-confirmed finish and a roster that does not fit the mode", async () => {
@@ -210,6 +232,79 @@ describe("mode A", () => {
     await expectApiError(ctx.server.finish(), 409, "UNSUPPORTED_OPERATION")
     await ctx.server.reset()
     await expectApiError(ctx.server.start(["only-one"]), 400, "INVALID_ROSTER")
+  })
+})
+
+describe("the synthetic radio channel (CSI) source", () => {
+  it("must be calibrated on an empty room before a round can start", async () => {
+    const { server, events, run } = setup({ calibrationMs: 1500 })
+    await ready(events)
+    const first = events[0] as Extract<ServerEvent, { type: "system.snapshot" }>
+    expect(first.data.source.state).toBe("calibrating")
+    expect(first.data.source.capabilities.rawCsi).toBe(true)
+    await expectApiError(server.start(), 409, "SOURCE_NOT_READY")
+
+    run(1800)
+    const updates = events.filter((e) => e.type === "source.updated")
+    expect(updates.at(-1)?.data).toMatchObject({ state: "ready", sourceId: "csi-sim-1" })
+    expect((await server.start()).phase).toBe("countdown")
+  })
+
+  it("keeps its calibration when the visitor switches sources and back", async () => {
+    const { server, events } = setup({ calibrationMs: 0 })
+    await ready(events)
+    await server.selectSource("mock", { scenarioId: "still" })
+    const back = await server.selectSource("mock", { scenarioId: "interactive" })
+    expect(back.state).toBe("ready")
+  })
+
+  it("the radio channel reacts even outside a round", async () => {
+    const { server, run } = setup()
+    server.driveLane("zone", { moving: true })
+    run(800)
+    expect(server.lab.summary().links[0].state).toBe("move")
+    server.driveLane("zone", { moving: false })
+    run(1200)
+    expect(server.lab.summary().links[0].state).toBe("still")
+  })
+
+  it("moderate interference only makes the detector say UNKNOWN: nobody is punished", async () => {
+    const { server, run, runTo } = setup({ config: { ...FAST, unknownAbortMs: 30_000 } })
+    server.setInterference(1)
+    await server.start()
+    runTo(5000) // through GREEN, grace and RED, standing perfectly still
+    expect(server.lab.summary().links[0].state).toBe("unknown")
+    const snapshot = await server.stop()
+    expect(snapshot.result).toMatchObject({ reason: "stopped" })
+    expect(run).toBeDefined()
+  })
+
+  it("strong interference causes a false alarm: a still player is flagged on RED", async () => {
+    const { server, runTo } = setup()
+    server.setInterference(2)
+    await server.start()
+    runTo(4200)
+    expect((await server.stop()).result).toMatchObject({ reason: "violation" })
+  })
+
+  it("detection lags: letting go just before RED can still be caught, the grace period exists for it", async () => {
+    const lagging = setup({ config: { ...FAST, redGraceMs: 0 } }) // RED right at 3000
+    await lagging.server.start()
+    lagging.runTo(2000)
+    lagging.server.driveLane("zone", { moving: true })
+    lagging.runTo(2950)
+    lagging.server.driveLane("zone", { moving: false }) // let go 50 ms before RED
+    lagging.run(400)
+    expect((await lagging.server.stop()).result).toMatchObject({ reason: "violation" })
+
+    const forgiving = setup({ config: { ...FAST, redGraceMs: 1000 } }) // grace until 4000
+    await forgiving.server.start()
+    forgiving.runTo(2000)
+    forgiving.server.driveLane("zone", { moving: true })
+    forgiving.runTo(2950)
+    forgiving.server.driveLane("zone", { moving: false })
+    forgiving.run(2000) // the whole grace period and some RED, standing still
+    expect((await forgiving.server.stop()).result).toMatchObject({ reason: "stopped" })
   })
 })
 

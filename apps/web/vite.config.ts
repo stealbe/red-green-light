@@ -14,6 +14,9 @@ logger.error = (msg, options) => {
   logError(msg, options)
 }
 
+// The backend the dev proxy talks to; the e2e suite points it at its own backend instance.
+const backendPort = process.env.RLGL_BACKEND_PORT ?? "8000"
+
 // https://vite.dev/config/
 export default defineConfig({
   customLogger: logger,
@@ -32,15 +35,15 @@ export default defineConfig({
     environment: "node",
   },
   server: {
-    port: 5173,
+    port: Number(process.env.RLGL_WEB_PORT ?? 5173),
     strictPort: true,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8000",
+        target: `http://127.0.0.1:${backendPort}`,
         changeOrigin: true,
       },
       "/ws": {
-        target: "ws://127.0.0.1:8000",
+        target: `ws://127.0.0.1:${backendPort}`,
         ws: true,
         changeOrigin: true,
       },

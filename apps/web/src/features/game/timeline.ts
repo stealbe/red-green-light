@@ -52,7 +52,12 @@ export function laneKey(sample: Sample): string {
 }
 
 /** Seconds on the x axis; a sample is "valid evidence" only when quality is valid. */
-export function buildTimeline(history: History, nowMs: number | null): TimelineModel {
+export function buildTimeline(
+  history: History,
+  nowMs: number | null,
+  /** Axis label for a motion level (the UI passes the translated word). */
+  motionLabel: (motion: MotionState) => string = (motion) => motion,
+): TimelineModel {
   const lanes = [...new Set(history.samples.map(laneKey))].sort()
   const traces: TimelineTrace[] = lanes.map((lane, index) => {
     const samples = history.samples.filter((s) => laneKey(s) === lane)
@@ -106,9 +111,10 @@ export function buildTimeline(history: History, nowMs: number | null): TimelineM
   const values: number[] = []
   const labels: string[] = []
   lanes.forEach((lane, index) => {
-    for (const [motion, level] of Object.entries(LEVEL)) {
+    for (const [motion, level] of Object.entries(LEVEL) as [MotionState, number][]) {
       values.push(index * BAND_HEIGHT + level)
-      labels.push(lanes.length > 1 ? `${lane}: ${motion}` : motion)
+      const word = motionLabel(motion)
+      labels.push(lanes.length > 1 ? `${lane}: ${word}` : word)
     }
   })
 

@@ -1,18 +1,24 @@
 import Plotly from "plotly.js-basic-dist-min"
 import { useEffect, useMemo, useRef } from "react"
+import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
 import { useSessionTime } from "./hooks"
 import { buildTimeline } from "./timeline"
 
 /** Lazy-loaded (Plotly is large): motion timeline with phase bands and violation markers. */
 export default function DiagnosticsChart() {
+  const t = useT()
   const history = useGameStore((s) => s.history)
   const sessionMs = useSessionTime()
   const ref = useRef<HTMLDivElement>(null)
 
   // Extend an open phase every 0.5 s only, so the chart is not redrawn at the UI tick rate.
   const horizon = sessionMs === null ? null : Math.floor(sessionMs / 500) * 500
-  const model = useMemo(() => buildTimeline(history, horizon), [history, horizon])
+  const model = useMemo(
+    () => buildTimeline(history, horizon, (motion) => t(`motion.${motion}`)),
+    [history, horizon, t],
+  )
+  const axisTitle = t("diag.axisTime")
 
   useEffect(() => {
     const element = ref.current
@@ -26,7 +32,7 @@ export default function DiagnosticsChart() {
         paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)",
         font: { color: "#d4d4d8", size: 11 },
-        xaxis: { title: { text: "Session time (s)" }, gridcolor: "#3f3f46", zeroline: false },
+        xaxis: { title: { text: axisTitle }, gridcolor: "#3f3f46", zeroline: false },
         yaxis: {
           tickvals: model.ticks.values,
           ticktext: model.ticks.labels,
@@ -38,7 +44,7 @@ export default function DiagnosticsChart() {
       },
       { displayModeBar: false, responsive: true },
     )
-  }, [model])
+  }, [model, axisTitle])
 
   useEffect(() => {
     const element = ref.current

@@ -1,3 +1,4 @@
+import { CsiLab } from "@/csi/lab"
 import {
   EngineError,
   GameEngine,
@@ -22,6 +23,7 @@ import type {
 } from "@/types/contracts"
 import { VirtualDevice, type DeviceUpdate } from "./deviceModel"
 import {
+  CsiSource,
   MOCK_SCENARIOS,
   MockSource,
   ReplaySource,
@@ -36,6 +38,8 @@ import { DEMO_CONFIG, validateConfig } from "./validate"
 
 const RUNNING = new Set(["countdown", "green", "red_grace", "red"])
 const DETECTION_INTERVAL_MS = 200
+/** Phase codes the radio-channel views use to colour their time axis. */
+const PHASE_CODE = { idle: 0, countdown: 1, green: 2, red_grace: 3, red: 4, finished: 5 } as const
 
 export interface DemoOptions {
   clock?: Clock
@@ -46,6 +50,8 @@ export interface DemoOptions {
   /** Run the internal 50 ms loop; tests drive `step()` themselves. */
   autoRun?: boolean
   tickMs?: number
+  /** Empty-room calibration of the synthetic radio channel; 0 = instant (tests). */
+  calibrationMs?: number
 }
 
 /**
@@ -62,6 +68,8 @@ export class DemoServer implements Backend {
   private readonly tickMs: number
   private readonly device = new VirtualDevice()
   private readonly listeners = new Set<(event: ServerEvent) => void>()
+  /** The synthetic radio channel; the landing page draws it. */
+  readonly lab: CsiLab
 
   private source: DemoSource
   private sourceStatus: SourceStatus
@@ -80,8 +88,10 @@ export class DemoServer implements Backend {
     this.now = options.now ?? Date.now
     this.tickMs = options.tickMs ?? 50
     this.engine = new GameEngine("session-0", options.config ?? DEMO_CONFIG, this.clock)
-    this.source = new MockSource("interactive")
+    this.lab = new CsiLab({ calibrationMs: options.calibrationMs })
+    this.source = new CsiSource(this.lab)
     this.sourceStatus = this.describeSource(this.source)
+    this.syncSource()
     if (options.autoRun ?? true) this.run()
   }
 
@@ -99,6 +109,10 @@ export class DemoServer implements Backend {
 
   /** One scheduler iteration: due deadlines, then whatever the source has produced. */
   step(): void {
+    // The radio channel runs all the time, round or not.
+    this.source.advance?.(this.clock.nowMs())
+    this.lab.setPhase(PHASE_CODE[this.engine.currentPhase])
+    this.updateSourceReadiness()
     this.publishDomain(this.engine.tick())
     if (!this.isRunning() || !this.sourceRunning) return
     const poll: PollResult = this.source.poll(this.engine.sessionTimeMs())
@@ -142,15 +156,19 @@ export class DemoServer implements Backend {
 
   /** Lanes the visitor can drive ("zone" in B, "track-N" in A); empty for scripted sources. */
   interactiveLanes(): string[] {
-    return this.source instanceof MockSource && this.source.scenario === "interactive"
-      ? this.source.laneIds()
-      : []
+    return this.source instanceof CsiSource ? this.source.laneIds() : []
   }
 
-  driveLane(lane: string, change: { moving?: boolean; atFinish?: boolean }): void {
-    if (!(this.source instanceof MockSource)) return
-    const state = this.source.lanes.get(lane)
-    if (state) Object.assign(state, change)
+  /** Make the simulated person in a lane walk or stand still (only the CSI source reacts). */
+  driveLane(lane: string, change: { moving?: boolean }): void {
+    if (this.source instanceof CsiSource && change.moving !== undefined) {
+      this.lab.setMoving(lane, change.moving)
+    }
+  }
+
+  /** 0 (none) .. 3 (very strong): raises the radio noise floor of the synthetic channel. */
+  setInterference(level: number): void {
+    this.lab.setInterference(level)
   }
 
   // -------------------------------------------------------------------------- Backend
@@ -161,6 +179,9 @@ export class DemoServer implements Backend {
     }
     const config = this.configForRoster(roster)
     this.requireCompatibleSource(config)
+    if (this.sourceStatus.state !== "ready") {
+      throw new ApiError(409, "SOURCE_NOT_READY", "The source is not ready.")
+    }
     if (JSON.stringify(config) !== JSON.stringify(this.engine.getConfig())) {
       this.guard(() => this.engine.configure(config))
     }
@@ -230,6 +251,7 @@ export class DemoServer implements Backend {
       )
     }
     this.guard(() => this.engine.configure(config))
+    this.syncSource()
     this.publishState()
     return config
   }
@@ -260,7 +282,10 @@ export class DemoServer implements Backend {
       if (!(MOCK_SCENARIOS as readonly string[]).includes(scenario)) {
         throw new ApiError(404, "UNKNOWN_SCENARIO", `Unknown mock scenario: ${scenario}`)
       }
-      next = new MockSource(scenario as MockScenario)
+      next =
+        scenario === "interactive"
+          ? new CsiSource(this.lab) // the same lab: its calibration is kept
+          : new MockSource(scenario as MockScenario)
     } else if (mode === "replay") {
       if (!target.datasetId)
         throw new ApiError(400, "DATASET_REQUIRED", "Replay needs a datasetId.")
@@ -271,6 +296,7 @@ export class DemoServer implements Backend {
       throw new ApiError(409, "UNSUPPORTED_SOURCE", `Source mode '${mode}' is not available here.`)
     }
     this.source = next
+    this.syncSource()
     this.sourceStatus = this.describeSource(next)
     this.publish("source.updated", this.sourceStatus)
     const config = this.engine.getConfig()
@@ -291,10 +317,27 @@ export class DemoServer implements Backend {
     return {
       mode: source.mode,
       sourceId: source.sourceId,
-      state: "ready",
+      state: source.ready?.() === false ? "calibrating" : "ready",
       capabilities: source.capabilities(),
       message: source.describe(),
     }
+  }
+
+  /** Tell the source what the next round looks like (lanes for the radio links, etc.). */
+  private syncSource(): void {
+    const config = this.engine.getConfig()
+    this.source.prepare?.({
+      gameMode: config.gameMode,
+      playerCount: config.playerCount,
+      finishZoneId: config.finishZoneId,
+    })
+  }
+
+  /** A calibrating source becomes ready on its own; that is announced like any source change. */
+  private updateSourceReadiness(): void {
+    if (this.sourceStatus.state !== "calibrating" || this.source.ready?.() === false) return
+    this.sourceStatus = { ...this.sourceStatus, state: "ready" }
+    this.publish("source.updated", this.sourceStatus)
   }
 
   private guard<T>(action: () => T): T {

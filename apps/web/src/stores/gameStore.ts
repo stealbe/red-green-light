@@ -10,14 +10,20 @@ import type {
   ServerEvent,
   SourceMode,
 } from "@/types/contracts"
-import { initialStreamState, reduceEvent, reduceRestSnapshot, type StreamState } from "./reducer"
+import {
+  initialStreamState,
+  reduceEvent,
+  reduceRestSnapshot,
+  type ErrorInfo,
+  type StreamState,
+} from "./reducer"
 
 interface GameStore extends StreamState {
   connection: ConnectionStatus
   config: GameConfig | null
   datasets: DatasetInfo[]
   busy: boolean
-  commandError: string | null
+  commandError: ErrorInfo | null
 
   setConnection(status: ConnectionStatus): void
   /** Returns true when a sequence gap requires reconnecting. */
@@ -40,8 +46,10 @@ interface GameStore extends StreamState {
   dismissError(): void
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof ApiError || error instanceof Error ? error.message : "Unknown error"
+/** The API error code selects the translated text; the raw message is kept as a fallback. */
+function messageOf(error: unknown): ErrorInfo {
+  if (error instanceof ApiError) return { code: error.code, message: error.message }
+  return { code: "unknown", message: error instanceof Error ? error.message : "Unknown error" }
 }
 
 export const useGameStore = create<GameStore>((set, get) => {

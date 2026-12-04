@@ -5,6 +5,7 @@ import type {
   MotionObservation,
   MotionState,
   ObservationQuality,
+  RoundEndReason,
   ServerEvent,
   SoundCue,
   SourceStatus,
@@ -63,11 +64,25 @@ export function updateSpans(spans: PhaseSpan[], game: GameSnapshot): PhaseSpan[]
   ]
 }
 
-export interface LogEntry {
+/**
+ * Event-log entries carry structured data, never finished sentences: the text is built at
+ * render time in the current language.
+ */
+export type LogEntry = {
   /** Unique within a connection: the event sequence. */
   id: number
-  text: string
   sessionTimeMs: number | null
+} & (
+  | { kind: "roundStarted" }
+  | { kind: "violation"; playerId: string | null }
+  | { kind: "finished"; reason: RoundEndReason; winnerId: string | null }
+  | { kind: "error"; code: string; message: string }
+)
+
+/** A server-reported problem shown in the banner; the code selects the translated text. */
+export interface ErrorInfo {
+  code: string
+  message: string
 }
 
 /** The part of the client state that follows the event stream. */
@@ -87,7 +102,7 @@ export interface StreamState {
   /** Latest non-silent sound cue; `sequence` makes repeated cues distinguishable. */
   lastCue: { cue: Exclude<SoundCue, "none">; sequence: number; atMs: number } | null
   health: "ok" | "degraded" | "error"
-  error: string | null
+  error: ErrorInfo | null
   log: LogEntry[]
 }
 
@@ -173,7 +188,7 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
         resync: false,
         state: withLog(
           { ...next, error: null, history: emptyHistory, log: [] },
-          { id: event.sequence, text: "Round started", sessionTimeMs: at },
+          { id: event.sequence, kind: "roundStarted", sessionTimeMs: at },
         ),
       }
     case "player.updated": {
@@ -201,9 +216,8 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
           },
           {
             id: event.sequence,
-            text: event.data.playerId
-              ? `Violation: player ${event.data.playerId} moved on RED`
-              : "Violation: motion detected on RED",
+            kind: "violation",
+            playerId: event.data.playerId,
             sessionTimeMs: at,
           },
         ),
@@ -213,7 +227,9 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
         resync: false,
         state: withLog(next, {
           id: event.sequence,
-          text: `Round finished: ${event.data.reason}${event.data.winnerId ? ` (winner ${event.data.winnerId})` : ""}`,
+          kind: "finished",
+          reason: event.data.reason,
+          winnerId: event.data.winnerId,
           sessionTimeMs: at,
         }),
       }
@@ -255,8 +271,14 @@ export function reduceEvent(state: StreamState, event: ServerEvent, nowMs: numbe
       return {
         resync: false,
         state: withLog(
-          { ...next, error: event.data.message },
-          { id: event.sequence, text: `Error: ${event.data.message}`, sessionTimeMs: at },
+          { ...next, error: { code: event.data.code, message: event.data.message } },
+          {
+            id: event.sequence,
+            kind: "error",
+            code: event.data.code,
+            message: event.data.message,
+            sessionTimeMs: at,
+          },
         ),
       }
     default:

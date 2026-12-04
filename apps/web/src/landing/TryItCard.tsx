@@ -1,33 +1,43 @@
-import { useEffect } from "react"
+import { useCallback, useEffect, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { formatDecimal } from "@/features/game/format"
+import { SCENE } from "@/features/game/scene"
 import type { DemoServer } from "@/demo/server"
-import { PHASE_LABEL } from "@/features/game/format"
-import { cn } from "@/lib/utils"
+import { useLangStore } from "@/i18n"
+import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
 import { lanesFor } from "./lanes"
 
-const RUNNING = ["countdown", "green", "red_grace", "red"]
-
-/** Hold-to-move controls: the visitor plays the participant(s) of the simulation. */
-export function TryItCard({ server }: { server: DemoServer }) {
+/**
+ * "Play it yourself": hold a button (or Space) to make the simulated person walk. It sits right
+ * under the 3D picture so the cause and the effect are in the same place.
+ */
+export function PlayPanel({ server }: { server: DemoServer }) {
+  const t = useT()
+  const lang = useLangStore((s) => s.lang)
   const game = useGameStore((s) => s.game)
   const config = useGameStore((s) => s.config)
   const source = useGameStore((s) => s.source)
+  const connection = useGameStore((s) => s.connection)
   const setSource = useGameStore((s) => s.setSource)
+  const subscribe = useCallback((listener: () => void) => server.lab.subscribe(listener), [server])
+  const summary = useSyncExternalStore(subscribe, () => server.lab.summary())
 
   const phase = game?.phase ?? "idle"
-  const running = RUNNING.includes(phase)
+  const running = ["countdown", "green", "red_grace", "red"].includes(phase)
   const interactive = source?.message === "mock scenario: interactive"
   const mode = game?.gameMode ?? "B"
   const lanes = lanesFor(mode, config?.playerCount ?? 2)
   const first = lanes[0]
+  const live = connection === "live"
 
-  // Space = hold to move the first participant (mode B: the player in the zone).
+  // Space = hold to move the first participant (mode B: the person in the zone).
   useEffect(() => {
-    if (!interactive || !running) return
+    if (!interactive || !live) return
     const set = (moving: boolean) => (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.repeat) return
+      const target = event.target as HTMLElement | null
+      if (target && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return
       event.preventDefault()
       server.driveLane(first, { moving })
     }
@@ -40,83 +50,64 @@ export function TryItCard({ server }: { server: DemoServer }) {
       window.removeEventListener("keyup", up)
       server.driveLane(first, { moving: false })
     }
-  }, [interactive, running, first, server])
+  }, [interactive, live, first, server])
+
+  if (!interactive) {
+    return (
+      <p className="text-sm text-amber-400">
+        {t("play.scripted")}{" "}
+        <button
+          type="button"
+          className="underline underline-offset-2"
+          disabled={running}
+          onClick={() => void setSource("mock", "interactive")}
+        >
+          {t("play.switch")}
+        </button>
+      </p>
+    )
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          Play it yourself
-          <span className="text-sm font-normal text-zinc-400">{PHASE_LABEL[phase]}</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-300">
-          <li>
-            Press <strong>Start round</strong> in the controls below.
-          </li>
-          <li>
-            Hold the button (or <kbd className="rounded border border-zinc-600 px-1">Space</kbd>) to
-            move while the light is <span className="text-green-400">GREEN</span>.
-          </li>
-          <li>
-            Let go when it turns <span className="text-red-400">RED</span>. Moving on RED ends your
-            round (a short grace period gives you time to stop).
-          </li>
-          <li>
-            {mode === "A"
-              ? "Mode A: press “Step into the finish” during GREEN to win."
-              : "Mode B: confirm the finish as the host during GREEN."}
-          </li>
-        </ol>
-
-        {!interactive ? (
-          <p className="text-sm text-amber-400">
-            A scripted source is selected, so no one is controlling the player.{" "}
-            <button
-              type="button"
-              className="underline underline-offset-2"
-              disabled={running}
-              onClick={() => void setSource("mock", "interactive")}
-            >
-              Switch to the interactive scenario
-            </button>
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {lanes.map((lane) => (
-              <div key={lane} className="flex gap-2">
-                <Button
-                  type="button"
-                  disabled={!running}
-                  className={cn("touch-none select-none")}
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    server.driveLane(lane, { moving: true })
-                  }}
-                  onPointerUp={() => server.driveLane(lane, { moving: false })}
-                  onPointerCancel={() => server.driveLane(lane, { moving: false })}
-                  onLostPointerCapture={() => server.driveLane(lane, { moving: false })}
-                >
-                  {lane === "zone"
-                    ? "Hold to MOVE"
-                    : `Hold to move ${lane.replace("track-", "player ")}`}
-                </Button>
-                {mode === "A" && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!running}
-                    onClick={() => server.driveLane(lane, { atFinish: true })}
-                  >
-                    Step into the finish
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <div className="flex flex-col gap-2 rounded-md border border-zinc-800 bg-zinc-900/60 p-3">
+      <p className="text-sm font-medium">{t("play.title")}</p>
+      <div className="flex flex-wrap gap-2">
+        {lanes.map((lane) => {
+          const link = summary.links.find((l) => l.id === lane)
+          return (
+            <div key={lane} className="flex items-center gap-3">
+              <Button
+                type="button"
+                disabled={!live}
+                className="touch-none select-none"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  server.driveLane(lane, { moving: true })
+                }}
+                onPointerUp={() => server.driveLane(lane, { moving: false })}
+                onPointerCancel={() => server.driveLane(lane, { moving: false })}
+                onLostPointerCapture={() => server.driveLane(lane, { moving: false })}
+              >
+                {lane === "zone"
+                  ? t("play.hold")
+                  : t("play.holdPlayer", { id: lane.replace("track-", "") })}
+              </Button>
+              {mode === "A" && link && (
+                <span className="font-mono text-xs text-zinc-400">
+                  {t("play.position", {
+                    y: formatDecimal(link.y, 1, lang),
+                    length: SCENE.lengthM,
+                  })}
+                </span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <p className="text-xs text-zinc-400">{t("play.hint")}</p>
+      <p className="text-xs text-zinc-500">
+        {mode === "A" ? t("play.hintFinish") : t("play.hintHost")}
+      </p>
+    </div>
   )
 }

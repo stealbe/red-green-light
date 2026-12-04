@@ -1,4 +1,6 @@
+import { CsiLab } from "@/csi/lab"
 import type { EngineObservation } from "@/engine"
+import { SCENE } from "@/features/game/scene"
 import type {
   DatasetInfo,
   GameMode,
@@ -19,6 +21,7 @@ interface Manifest {
   trackIds?: string[]
   provenance: { kind: "scripted" | "recorded"; note?: string }
   recommendedConfig?: Record<string, unknown>
+  expected?: { reason: string; winnerId: string | null }
 }
 
 export interface ReplayRecord {
@@ -109,7 +112,13 @@ export interface DemoSource {
   capabilities(): SourceCapabilities
   /** Declared track -> participant mapping, or null when identity cannot be verified. */
   trackIds(count: number): string[] | null
+  /** The upcoming round's shape is known (also called when the config changes in IDLE). */
+  prepare?(profile: RoundProfile): void
   begin(profile: RoundProfile): void
+  /** Runs on every scheduler step, even outside a round (the radio channel never stops). */
+  advance?(nowMs: number): void
+  /** False while the source still needs calibration. */
+  ready?(): boolean
   poll(sessionTimeMs: number): PollResult
 }
 
@@ -121,7 +130,11 @@ const NO_CAPABILITIES: SourceCapabilities = {
   position: false,
 }
 
-// ------------------------------------------------------------------------------- mock source
+function trackIdsFor(count: number): string[] {
+  return Array.from({ length: count }, (_, i) => `track-${i + 1}`)
+}
+
+// ------------------------------------------------------------------- scripted mock source
 
 export const MOCK_SCENARIOS = ["interactive", "still", "move", "unknown", "finish"] as const
 export type MockScenario = (typeof MOCK_SCENARIOS)[number]
@@ -135,19 +148,11 @@ const SCRIPTED: Record<string, [MotionState, ObservationQuality]> = {
 const FINISH_AFTER_MS = 8000
 const MOCK_INTERVAL_MS = 100
 
-export interface LaneState {
-  moving: boolean
-  atFinish: boolean
-}
-
-/** Lanes the visitor can drive in the "interactive" scenario: "zone" (B) or "track-N" (A). */
-export type Lanes = Map<string, LaneState>
-
+/** Scripted observations (no radio channel): the same scenarios as the backend's MockProvider. */
 export class MockSource implements DemoSource {
   readonly mode = "mock" as const
   readonly sourceId = "mock-1"
   readonly scenario: MockScenario
-  readonly lanes: Lanes = new Map()
   private profile: RoundProfile = { gameMode: "B", playerCount: 1, finishZoneId: "finish" }
   private sequence = 0
   private lastEmitMs = -Infinity
@@ -165,62 +170,122 @@ export class MockSource implements DemoSource {
   }
 
   trackIds(count: number): string[] {
-    return Array.from({ length: count }, (_, i) => `track-${i + 1}`)
+    return trackIdsFor(count)
   }
 
   begin(profile: RoundProfile): void {
     this.profile = profile
     this.sequence = 0
     this.lastEmitMs = -Infinity
-    this.lanes.clear()
-    for (const id of this.laneIds()) this.lanes.set(id, { moving: false, atFinish: false })
-  }
-
-  laneIds(): string[] {
-    return this.profile.gameMode === "B" ? ["zone"] : this.trackIds(this.profile.playerCount)
   }
 
   poll(sessionTimeMs: number): PollResult {
     const now = Math.max(0, sessionTimeMs)
     if (now - this.lastEmitMs < MOCK_INTERVAL_MS) return { observations: [], ended: false }
     this.lastEmitMs = now
-    const observations: PollResult["observations"] = []
-    for (const [index, lane] of this.laneIds().entries()) {
-      const state = this.lanes.get(lane) ?? { moving: false, atFinish: false }
-      const [motion, quality] = this.motionFor(state, index, now)
-      const zone = this.zoneFor(state, index, now)
+    const [motion, quality] = SCRIPTED[this.scenario] ?? SCRIPTED.still
+    const lanes = this.profile.gameMode === "B" ? ["zone"] : trackIdsFor(this.profile.playerCount)
+    const observations: PollResult["observations"] = lanes.map((lane, index) => {
       this.sequence += 1
-      observations.push({
+      const atFinish = this.scenario === "finish" && index === 0 && now >= FINISH_AFTER_MS
+      return {
         sequence: this.sequence,
         sessionTimeMs: now,
         scope: lane === "zone" ? "zone" : "person",
         trackId: lane === "zone" ? null : lane,
         motion,
         quality,
-        zoneId: lane === "zone" ? null : zone,
+        zoneId: lane === "zone" ? null : atFinish ? this.profile.finishZoneId : "playfield",
         position: null,
-      })
-    }
+      }
+    })
     return { observations, ended: false }
   }
+}
 
-  private motionFor(
-    state: LaneState,
-    index: number,
-    now: number,
-  ): [MotionState, ObservationQuality] {
-    if (this.scenario === "interactive") return [state.moving ? "move" : "still", "valid"]
-    void index
-    void now
-    return SCRIPTED[this.scenario]
+// ----------------------------------------------------------------- synthetic-CSI source
+
+/**
+ * The interactive source: a person in a simulated room, a synthetic radio channel (CSI), and an
+ * explainable detector. What reaches the game engine is the detector's decision, not the button
+ * press, so detection latency, UNKNOWN and interference all show up in the game like they would
+ * in the real pipeline. Positions (mode A) stand in for the experimental tracking layer.
+ */
+export class CsiSource implements DemoSource {
+  readonly mode = "mock" as const
+  readonly sourceId = "csi-sim-1"
+  readonly lab: CsiLab
+  private profile: RoundProfile = { gameMode: "B", playerCount: 1, finishZoneId: "finish" }
+  private sequence = 0
+
+  constructor(lab: CsiLab) {
+    this.lab = lab
   }
 
-  private zoneFor(state: LaneState, index: number, now: number): string {
-    const finish = this.profile.finishZoneId
-    if (this.scenario === "interactive") return state.atFinish ? finish : "playfield"
-    return this.scenario === "finish" && index === 0 && now >= FINISH_AFTER_MS
-      ? finish
-      : "playfield"
+  describe(): string {
+    return "mock scenario: interactive"
+  }
+
+  capabilities(): SourceCapabilities {
+    return {
+      rawCsi: true, // synthetic
+      zoneMotion: true,
+      personMotion: true,
+      tracking: true,
+      position: true,
+    }
+  }
+
+  trackIds(count: number): string[] {
+    return trackIdsFor(count)
+  }
+
+  laneIds(profile: RoundProfile = this.profile): string[] {
+    return profile.gameMode === "B" ? ["zone"] : trackIdsFor(profile.playerCount)
+  }
+
+  prepare(profile: RoundProfile): void {
+    this.profile = profile
+    this.lab.setLanes(this.laneIds(profile))
+  }
+
+  begin(profile: RoundProfile): void {
+    this.prepare(profile)
+    this.sequence = 0
+    this.lab.begin()
+  }
+
+  advance(nowMs: number): void {
+    this.lab.advance(nowMs)
+  }
+
+  ready(): boolean {
+    return this.lab.ready
+  }
+
+  poll(sessionTimeMs: number): PollResult {
+    const now = Math.max(0, sessionTimeMs)
+    const observations: PollResult["observations"] = this.lab.drainDecisions().map((decision) => {
+      this.sequence += 1
+      const zone = decision.laneId === "zone"
+      return {
+        sequence: this.sequence,
+        sessionTimeMs: now,
+        scope: zone ? ("zone" as const) : ("person" as const),
+        trackId: zone ? null : decision.laneId,
+        motion: decision.state,
+        // UNKNOWN is "the detector cannot tell": never evidence of anything.
+        quality: decision.state === "unknown" ? ("uncertain" as const) : ("valid" as const),
+        // Build B has no spatial view: only mode A reports positions and zones.
+        position: zone ? null : { x: decision.x, y: decision.y },
+        zoneId: zone
+          ? null
+          : decision.y >= SCENE.finishStartM
+            ? this.profile.finishZoneId
+            : "playfield",
+      }
+    })
+    return { observations, ended: false }
   }
 }
 

@@ -124,11 +124,16 @@ Local environment files must not be committed.
 
 The project landing page (`apps/web/landing`, sources in `apps/web/src/landing`) is the only part
 meant to be hosted. It is fully static and embeds an interactive demo that runs entirely in the
-visitor's browser on simulated data (no backend, no WebSocket, no real Wi-Fi measurement).
+visitor's browser on simulated data (no backend, no WebSocket, no real Wi-Fi measurement). The
+interface is Ukrainian by default with an English switch. The demo includes a synthetic radio
+channel (CSI) with live views and a detector, so visitors can see how Wi-Fi sensing works in
+principle; see [docs/landing-demo.md](docs/landing-demo.md) for the model and its limits.
 
 ```powershell
 cd apps/web
-npm ci                   # once
+# first time on a clean machine only (do NOT run `npm ci` while a dev server is running: it
+# deletes node_modules and Windows will refuse to remove files that are in use)
+npm ci
 npm run dev:landing      # http://localhost:5174/red-green-light/  (hot reload)
 npm run build:landing    # output in apps/web/dist-landing
 npm run preview:landing  # http://localhost:4173/red-green-light/  (the production build)
@@ -139,6 +144,15 @@ Publishing: `.github/workflows/pages.yml` deploys it to GitHub Pages on pushes t
 setup: repository Settings → Pages → Source: **GitHub Actions**. The demo uses a TypeScript port of
 the game engine (`apps/web/src/engine`) that is verified against recorded traces of the Python
 reference engine (`simulation/golden`, regenerate with `core/tools/export_golden.py`).
+
+## End-to-end tests
+
+`npm run e2e` (in `apps/web`) starts its own backend and dev server and never reuses running ones,
+because the suite changes configuration and rounds. To run it next to `dev.ps1`, give it other ports:
+
+```powershell
+$env:E2E_WEB_PORT = "5183"; $env:E2E_BACKEND_PORT = "8100"; npm run e2e
+```
 
 ## Code Quality
 

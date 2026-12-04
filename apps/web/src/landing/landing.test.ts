@@ -6,6 +6,13 @@ import { lanesFor } from "./lanes"
 const sources = {
   ...import.meta.glob<string>("../demo/*.ts", { eager: true, query: "?raw", import: "default" }),
   ...import.meta.glob<string>("../engine/*.ts", { eager: true, query: "?raw", import: "default" }),
+  ...import.meta.glob<string>("../csi/*.ts", { eager: true, query: "?raw", import: "default" }),
+  ...import.meta.glob<string>("../features/csi/*.{ts,tsx}", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  }),
+
   ...import.meta.glob<string>("./*.{ts,tsx}", { eager: true, query: "?raw", import: "default" }),
   ...import.meta.glob<string>("../../landing/*.tsx", {
     eager: true,

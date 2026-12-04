@@ -9,7 +9,8 @@ export const DEMO_CONFIG: GameConfig = {
   greenMaxMs: 6000,
   redMinMs: 2000,
   redMaxMs: 4000,
-  redGraceMs: 500,
+  // A person needs time to react and the detector ~0.4 s of channel data to be sure they stopped.
+  redGraceMs: 1000,
   roundTimeoutMs: 60000,
   observationMaxAgeMs: 1000,
   unknownAbortMs: 5000,

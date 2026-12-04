@@ -2,18 +2,20 @@ import { useEffect, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { hasKey, useLangStore, type MessageKey } from "@/i18n"
+import { useT, type TFunction } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 import { useGameStore } from "@/stores/gameStore"
-import { PHASE_LABEL, formatSeconds } from "./format"
-
-const CUE_LABEL = {
-  green: "♪ green cue",
-  red: "♪♪ red cue",
-  violation: "♪♪♪ violation",
-  finish: "♪ finish fanfare",
-} as const
+import { formatSeconds, splitDeviceMessage } from "./format"
 
 const CUE_VISIBLE_MS = 2500
+
+/** Device matrix text in the current language ("WINNER 2" -> "ПЕРЕМОЖЕЦЬ 2"). */
+function matrixText(t: TFunction, message: string): string {
+  const { key, rest } = splitDeviceMessage(message)
+  const messageKey = `device.msg.${key}`
+  return key && hasKey(messageKey) ? `${t(messageKey as MessageKey)}${rest}` : message
+}
 
 /** Remaining time shown on the device: the last value plus local time since it arrived. */
 function useDeviceRemaining(): number | null {
@@ -47,6 +49,8 @@ function useCuePlaying(): boolean {
 }
 
 export function DeviceCard() {
+  const t = useT()
+  const lang = useLangStore((s) => s.lang)
   const device = useGameStore((s) => s.device)
   const game = useGameStore((s) => s.game)
   const cue = useGameStore((s) => s.lastCue)
@@ -64,15 +68,19 @@ export function DeviceCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          Virtual controller
+          {t("device.title")}
           <Badge variant={device?.connected ? "secondary" : "destructive"}>
-            {device === null ? "No controller" : device.connected ? "Connected" : "Disconnected"}
+            {device === null
+              ? t("device.none")
+              : device.connected
+                ? t("device.connected")
+                : t("device.disconnected")}
           </Badge>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center gap-4">
-          <div className="flex flex-col gap-2" aria-label="Device LEDs">
+          <div className="flex flex-col gap-2" aria-label={t("device.leds")}>
             <div
               data-testid="device-red"
               className={cn(
@@ -102,21 +110,21 @@ export function DeviceCard() {
               <>
                 <span
                   className={cn(
-                    "text-lg tracking-wide",
+                    "text-center text-lg tracking-wide",
                     light === "red" && "text-red-400",
                     light === "green" && "text-green-400",
                     light === "off" && "text-zinc-400",
                   )}
                 >
-                  {display.message ?? PHASE_LABEL[display.phase]}
+                  {display.message ? matrixText(t, display.message) : t(`phase.${display.phase}`)}
                 </span>
                 {remaining !== null && display.phase !== "finished" && (
-                  <span className="text-sm text-zinc-300">{formatSeconds(remaining)}</span>
+                  <span className="text-sm text-zinc-300">{formatSeconds(remaining, lang)}</span>
                 )}
               </>
             ) : (
               <span className="text-sm text-zinc-600">
-                {unusedInB ? "not used in mode B" : "idle"}
+                {unusedInB ? t("device.unusedInB") : t("device.idle")}
               </span>
             )}
           </div>
@@ -129,19 +137,16 @@ export function DeviceCard() {
             )}
           >
             <span className="text-lg">{playing ? "🔊" : "🔈"}</span>
-            {cue && <span>{playing ? CUE_LABEL[cue.cue] : "silent"}</span>}
+            {cue && <span>{playing ? t(`device.cue.${cue.cue}`) : t("device.silent")}</span>}
           </div>
         </div>
 
         {device?.errorCode && (
           <p className="text-sm text-amber-400" role="status">
-            Safe indication active: {device.errorCode}
+            {t("device.safe", { code: device.errorCode })}
           </p>
         )}
-        <p className="text-xs text-zinc-500">
-          Virtual device for engineering. Used in mode A; mode B needs no controller. It does not
-          prove physical compatibility.
-        </p>
+        <p className="text-xs text-zinc-500">{t("device.note")}</p>
         <div className="flex gap-2">
           <Button
             size="sm"
@@ -149,7 +154,7 @@ export function DeviceCard() {
             disabled={busy || connection !== "live" || device === null || !device.connected}
             onClick={() => void setLink(false)}
           >
-            Simulate link loss
+            {t("device.linkLoss")}
           </Button>
           <Button
             size="sm"
@@ -157,7 +162,7 @@ export function DeviceCard() {
             disabled={busy || connection !== "live" || device === null || device.connected}
             onClick={() => void setLink(true)}
           >
-            Restore link
+            {t("device.linkRestore")}
           </Button>
         </div>
       </CardContent>

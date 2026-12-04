@@ -27,8 +27,27 @@ async function openDashboard(page: Page) {
   await expect(page.getByText("Live", { exact: true })).toBeVisible()
 }
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
+  // The interface is Ukrainian by default; these tests assert the English texts.
+  await page.addInitScript(() => localStorage.setItem("rlgl.lang", "en"))
   await resetBackend(request)
+})
+
+test("the dashboard speaks Ukrainian by default and can switch language", async ({ page }) => {
+  // Forget the English default of beforeEach, but only on the first load (a reload keeps the pick).
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("fresh")) return
+    sessionStorage.setItem("fresh", "1")
+    localStorage.removeItem("rlgl.lang")
+  })
+  await page.goto("/")
+  await expect(page.getByText("На зв’язку", { exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Почати раунд" })).toBeEnabled()
+  await expect(page.getByText("Очікування", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "EN", exact: true }).click()
+  await expect(page.getByRole("button", { name: "Start round" })).toBeEnabled()
+  await page.reload() // the choice is remembered
+  await expect(page.getByRole("button", { name: "Start round" })).toBeVisible()
 })
 
 test("shows the live state and enabled host controls", async ({ page }) => {
@@ -45,7 +64,7 @@ test("mock 'move' scenario ends the round with a violation on RED", async ({ pag
   await page.getByLabel("Mock scenario").selectOption("move")
   await page.getByRole("button", { name: "Start round" }).click()
 
-  await expect(page.getByText("Violation on RED")).toBeVisible()
+  await expect(page.getByText("Violation on RED", { exact: true })).toBeVisible()
   await expect(page.getByText(/Violation: player 1 moved on RED/)).toBeVisible()
   await expect(page.getByTestId("red-light")).toHaveClass(/bg-red-950/)
   await expect(page.getByRole("button", { name: "Start round" })).toBeDisabled()
@@ -63,7 +82,7 @@ test("a calm mock round shows the lights switching and can be stopped by the hos
   await expect(page.getByTestId("green-light")).toHaveClass(/bg-green-500/)
   await expect(page.getByTestId("red-light")).toHaveClass(/bg-red-500/)
   await page.getByRole("button", { name: "Stop" }).click()
-  await expect(page.getByText("Stopped by host")).toBeVisible()
+  await expect(page.getByText("Stopped by host", { exact: true })).toBeVisible()
 })
 
 test("host confirms the finish in mode B only during GREEN", async ({ page, request }) => {
@@ -86,7 +105,7 @@ test("replay dataset: select, apply the recommended config and play it", async (
   await expect(page.getByLabel("Replay dataset")).toHaveValue("b-red-violation")
   await page.getByRole("button", { name: "Apply recommended config" }).click()
   await page.getByRole("button", { name: "Start round" }).click()
-  await expect(page.getByText("Violation on RED")).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText("Violation on RED", { exact: true })).toBeVisible({ timeout: 20_000 })
 })
 
 test("mode A: replayed finish drives the virtual controller, then link loss and recovery", async ({

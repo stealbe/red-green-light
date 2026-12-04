@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { mockScenarioFromMessage, remainingMs, replayDatasetFromMessage } from "./format"
+import {
+  formatSeconds,
+  mockScenarioFromMessage,
+  remainingMs,
+  replayDatasetFromMessage,
+  splitDeviceMessage,
+} from "./format"
 
 describe("source message helpers", () => {
   it("reads the mock scenario and falls back to still", () => {
@@ -16,6 +22,24 @@ describe("source message helpers", () => {
     ).toBe("a-finish-win")
     expect(replayDatasetFromMessage("mock scenario: still")).toBeNull()
     expect(replayDatasetFromMessage(null)).toBeNull()
+  })
+})
+
+describe("formatSeconds", () => {
+  it("uses the decimal comma and the Ukrainian unit in Ukrainian", () => {
+    expect(formatSeconds(1500, "en")).toBe("1.5 s")
+    expect(formatSeconds(1500, "uk")).toBe("1,5 с")
+    expect(formatSeconds(null, "uk")).toBe("—")
+    expect(formatSeconds(-300, "en")).toBe("0.0 s")
+  })
+})
+
+describe("splitDeviceMessage", () => {
+  it("separates the known matrix words from a trailing player id", () => {
+    expect(splitDeviceMessage("WINNER 2")).toEqual({ key: "WINNER", rest: " 2" })
+    expect(splitDeviceMessage("TIME UP")).toEqual({ key: "TIME_UP", rest: "" })
+    expect(splitDeviceMessage("SIGNAL LOST")).toEqual({ key: "SIGNAL_LOST", rest: "" })
+    expect(splitDeviceMessage("HELLO")).toEqual({ key: "", rest: "HELLO" })
   })
 })
 

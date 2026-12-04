@@ -39,19 +39,20 @@ describe("timing form", () => {
     expect(parseForm(zero).errors).toEqual([])
     const bad = { ...toForm(config), greenMinMs: "0", roundTimeoutMs: "-1" }
     const { errors } = parseForm(bad)
-    expect(errors).toContain("Green min: must be greater than 0")
-    expect(errors).toContain("Round timeout: must be greater than 0")
+    // problems are data: the UI builds the sentence in the current language
+    expect(errors).toContainEqual({ kind: "positive", label: "timings.greenMin" })
+    expect(errors).toContainEqual({ kind: "positive", label: "timings.roundTimeout" })
   })
 
   it("rejects non-numbers and inverted ranges", () => {
     const form = { ...toForm(config), countdownMs: "abc", greenMinMs: "9", greenMaxMs: "1" }
     const { errors } = parseForm(form)
-    expect(errors).toContain("Countdown: enter a number of seconds")
-    expect(errors).toContain("Green min must not exceed green max")
+    expect(errors).toContainEqual({ kind: "number", label: "timings.countdown" })
+    expect(errors).toContainEqual({ kind: "greenRange" })
   })
 
   it("reports an inverted red range too", () => {
     const { errors } = parseForm({ ...toForm(config), redMinMs: "6", redMaxMs: "2" })
-    expect(errors).toContain("Red min must not exceed red max")
+    expect(errors).toContainEqual({ kind: "redRange" })
   })
 })

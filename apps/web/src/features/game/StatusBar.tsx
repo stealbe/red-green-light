@@ -1,44 +1,43 @@
 import { Badge } from "@/components/ui/badge"
 import { env } from "@/config/env"
-import { useGameStore } from "@/stores/gameStore"
+import { useT } from "@/i18n/useT"
 import type { ConnectionStatus } from "@/services/ws"
-
-const CONNECTION_LABEL: Record<ConnectionStatus, string> = {
-  connecting: "Connecting…",
-  live: "Live",
-  stale: "Stale — reconnecting",
-  disconnected: "Disconnected — retrying",
-  error: "Incompatible server",
-}
+import { useGameStore } from "@/stores/gameStore"
+import { LanguageSwitch } from "./LanguageSwitch"
 
 export function StatusBar({ embedded = false }: { embedded?: boolean }) {
-  const connection = useGameStore((s) => s.connection)
+  const t = useT()
+  const connection: ConnectionStatus = useGameStore((s) => s.connection)
   const source = useGameStore((s) => s.source)
   const game = useGameStore((s) => s.game)
+  const Title = embedded ? "h3" : "h1"
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        {embedded ? (
-          <h3 className="text-xl font-semibold tracking-tight">{env.appName}</h3>
-        ) : (
-          <h1 className="text-xl font-semibold tracking-tight">{env.appName}</h1>
-        )}
-        <p className="text-sm text-zinc-400">Host dashboard · v{env.appVersion}</p>
+        <Title className="text-xl font-semibold tracking-tight">{env.appName}</Title>
+        <p className="text-sm text-zinc-400">
+          {t("status.hostDashboard")} · v{env.appVersion}
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {game && <Badge variant="outline">Mode {game.gameMode}</Badge>}
+        {game && <Badge variant="outline">{t("status.mode", { mode: game.gameMode })}</Badge>}
         {source && (
           <Badge
             variant={source.state === "ready" ? "secondary" : "destructive"}
             title={source.message ?? undefined}
           >
-            Source: {source.mode} · {source.state}
+            {t("status.source", {
+              mode: t(`source.mode.${source.mode}`),
+              state: t(`source.state.${source.state}`),
+            })}
           </Badge>
         )}
         <Badge variant={connection === "live" ? "default" : "destructive"}>
-          {CONNECTION_LABEL[connection]}
+          {t(`status.connection.${connection}`)}
         </Badge>
+        {/* Embedded in a page (landing) the page itself offers the language switch. */}
+        {!embedded && <LanguageSwitch />}
       </div>
     </header>
   )

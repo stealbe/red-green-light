@@ -2,20 +2,19 @@ import { useContext } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
+import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
 import type { SourceMode } from "@/types/contracts"
-import { ScenarioOptions } from "./scenarioOptions"
 import { mockScenarioFromMessage, replayDatasetFromMessage } from "./format"
+import { ScenarioOptions, datasetDescription, scenarioLabel } from "./scenarioOptions"
 
-const SOURCES: { mode: SourceMode; label: string }[] = [
-  { mode: "mock", label: "Mock" },
-  { mode: "replay", label: "Replay" },
-]
+const SOURCES: SourceMode[] = ["mock", "replay"]
 
 const selectClass =
   "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 text-sm disabled:opacity-50"
 
 export function Controls() {
+  const t = useT()
   const scenarios = useContext(ScenarioOptions)
   const connection = useGameStore((s) => s.connection)
   const game = useGameStore((s) => s.game)
@@ -31,58 +30,64 @@ export function Controls() {
   const enabled = live && !busy
   const running = ["countdown", "green", "red_grace", "red"].includes(phase)
   const canConfigure = enabled && phase === "idle"
+  const sourceReady = source?.state === "ready"
 
   const sourceMode: SourceMode = source?.mode ?? "mock"
   const scenario = mockScenarioFromMessage(source?.message ?? null)
   const dataset = replayDatasetFromMessage(source?.message ?? null)
+  const datasetInfo = datasets.find((d) => d.datasetId === dataset)
 
   function changeSource(mode: SourceMode) {
     if (mode === "replay") {
       const first = datasets[0]?.datasetId
       if (first) void setSource("replay", first)
     } else {
-      void setSource("mock", "still")
+      void setSource("mock", scenarios[0])
     }
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Host controls</CardTitle>
+        <CardTitle>{t("controls.title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => void start()} disabled={!enabled || phase !== "idle"}>
-            Start round
+          <Button
+            onClick={() => void start()}
+            disabled={!enabled || phase !== "idle" || !sourceReady}
+          >
+            {t("controls.start")}
           </Button>
           <Button variant="secondary" onClick={() => void stop()} disabled={!enabled || !running}>
-            Stop
+            {t("controls.stop")}
           </Button>
           <Button
             variant="outline"
             onClick={() => void finish()}
             disabled={!enabled || phase !== "green" || game?.gameMode !== "B"}
-            title="Build B only, during GREEN"
+            title={t("controls.finishHint")}
           >
-            Confirm finish
+            {t("controls.finish")}
           </Button>
           <Button
             variant="outline"
             onClick={() => void reset()}
             disabled={!enabled || phase === "idle"}
           >
-            Reset
+            {t("controls.reset")}
           </Button>
         </div>
-        {!live && (
-          <p className="text-sm text-amber-400">
-            Controls are disabled until the server state is refreshed.
+        {!live && <p className="text-sm text-amber-400">{t("controls.disabled")}</p>}
+        {live && source?.state === "calibrating" && (
+          <p className="text-sm text-amber-400" role="status">
+            {t("controls.calibrating")}
           </p>
         )}
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="grid gap-1.5">
-            <Label htmlFor="mode">Game mode</Label>
+            <Label htmlFor="mode">{t("controls.gameMode")}</Label>
             <select
               id="mode"
               className={selectClass}
@@ -90,12 +95,12 @@ export function Controls() {
               disabled={!canConfigure || config === null}
               onChange={(e) => void setMode(e.target.value as "A" | "B")}
             >
-              <option value="B">B — minimal</option>
-              <option value="A">A — full</option>
+              <option value="B">{t("controls.modeB")}</option>
+              <option value="A">{t("controls.modeA")}</option>
             </select>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="players">Players</Label>
+            <Label htmlFor="players">{t("controls.players")}</Label>
             <select
               id="players"
               className={selectClass}
@@ -111,7 +116,7 @@ export function Controls() {
             </select>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="source">Source</Label>
+            <Label htmlFor="source">{t("controls.source")}</Label>
             <select
               id="source"
               className={selectClass}
@@ -119,13 +124,13 @@ export function Controls() {
               disabled={!canConfigure}
               onChange={(e) => changeSource(e.target.value as SourceMode)}
             >
-              {SOURCES.map((s) => (
+              {SOURCES.map((mode) => (
                 <option
-                  key={s.mode}
-                  value={s.mode}
-                  disabled={s.mode === "replay" && datasets.length === 0}
+                  key={mode}
+                  value={mode}
+                  disabled={mode === "replay" && datasets.length === 0}
                 >
-                  {s.label}
+                  {t(mode === "mock" ? "controls.sourceMock" : "controls.sourceReplay")}
                 </option>
               ))}
             </select>
@@ -134,7 +139,7 @@ export function Controls() {
 
         {sourceMode === "replay" ? (
           <div className="grid gap-1.5">
-            <Label htmlFor="dataset">Replay dataset</Label>
+            <Label htmlFor="dataset">{t("controls.dataset")}</Label>
             <div className="flex gap-2">
               <select
                 id="dataset"
@@ -145,7 +150,7 @@ export function Controls() {
               >
                 {datasets.map((d) => (
                   <option key={d.datasetId} value={d.datasetId}>
-                    {d.datasetId} · mode {d.gameMode}
+                    {t("controls.datasetOption", { id: d.datasetId, mode: d.gameMode })}
                   </option>
                 ))}
               </select>
@@ -153,18 +158,20 @@ export function Controls() {
                 variant="outline"
                 disabled={!canConfigure || !dataset}
                 onClick={() => dataset && void applyRecommended(dataset)}
-                title="Set mode, players and timings that this recording was scripted for"
+                title={t("controls.applyRecommendedHint")}
               >
-                Apply recommended config
+                {t("controls.applyRecommended")}
               </Button>
             </div>
-            <p className="text-xs text-zinc-500">
-              {datasets.find((d) => d.datasetId === dataset)?.description}
-            </p>
+            {datasetInfo && (
+              <p className="text-xs text-zinc-500">
+                {datasetDescription(t, datasetInfo.datasetId, datasetInfo.description)}
+              </p>
+            )}
           </div>
         ) : (
           <div className="grid gap-1.5">
-            <Label htmlFor="scenario">Mock scenario</Label>
+            <Label htmlFor="scenario">{t("controls.scenario")}</Label>
             <select
               id="scenario"
               className={selectClass}
@@ -172,18 +179,15 @@ export function Controls() {
               disabled={!canConfigure}
               onChange={(e) => void setSource("mock", e.target.value)}
             >
-              {scenarios.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
+              {scenarios.map((id) => (
+                <option key={id} value={id}>
+                  {scenarioLabel(t, id)}
                 </option>
               ))}
             </select>
           </div>
         )}
-        <p className="text-xs text-zinc-500">
-          Mock and replayed observations are for engineering and regression only; they do not
-          demonstrate real Wi-Fi sensing.
-        </p>
+        <p className="text-xs text-zinc-500">{t("controls.engineeringNote")}</p>
       </CardContent>
     </Card>
   )

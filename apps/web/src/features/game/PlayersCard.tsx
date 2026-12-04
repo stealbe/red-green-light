@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
 import type { PlayerStatus } from "@/types/contracts"
 
@@ -10,6 +11,7 @@ const STATUS_VARIANT: Record<PlayerStatus, "default" | "secondary" | "destructiv
 }
 
 export function PlayersCard() {
+  const t = useT()
   const game = useGameStore((s) => s.game)
   const players = game?.players ?? []
 
@@ -17,15 +19,17 @@ export function PlayersCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          Players
+          {t("players.title")}
           {game && game.gameMode === "B" && game.phase !== "idle" && (
-            <Badge variant="outline">Zone motion: {game.zoneMotion}</Badge>
+            <Badge variant="outline">
+              {t("players.zoneMotion", { motion: t(`motion.${game.zoneMotion}`) })}
+            </Badge>
           )}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {players.length === 0 ? (
-          <p className="text-sm text-zinc-500">No active round.</p>
+          <p className="text-sm text-zinc-500">{t("players.none")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {players.map((player) => (
@@ -34,14 +38,16 @@ export function PlayersCard() {
                 className="flex items-center justify-between rounded-md border border-zinc-800 px-3 py-2"
               >
                 <div>
-                  <p className="font-medium">Player {player.id}</p>
+                  <p className="font-medium">{t("players.player", { id: player.id })}</p>
                   <p className="text-xs text-zinc-500">
-                    {player.trackId ? `track ${player.trackId} · ` : ""}
-                    {player.motion} · {player.quality}
-                    {player.zoneId ? ` · zone ${player.zoneId}` : ""}
+                    {player.trackId ? `${t("players.track", { id: player.trackId })} · ` : ""}
+                    {t(`motion.${player.motion}`)} · {t(`quality.${player.quality}`)}
+                    {player.zoneId ? ` · ${t("players.zone", { id: player.zoneId })}` : ""}
                   </p>
                 </div>
-                <Badge variant={STATUS_VARIANT[player.status]}>{player.status}</Badge>
+                <Badge variant={STATUS_VARIANT[player.status]}>
+                  {t(`playerStatus.${player.status}`)}
+                </Badge>
               </li>
             ))}
           </ul>

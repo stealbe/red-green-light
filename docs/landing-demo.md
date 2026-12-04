@@ -1,0 +1,73 @@
+# Landing page and the in-browser demo
+
+The project landing page (`apps/web/landing`, sources in `apps/web/src/landing`) is the only part
+meant to be hosted. It is static and embeds an interactive demo that runs entirely in the visitor's
+browser on **simulated** data: no backend, no WebSocket, no network request. A browser test and a
+source scan enforce this (`e2e-landing/landing.spec.ts`, `src/landing/landing.test.ts`).
+
+The interface is Ukrainian by default with an English switch (`UA` / `EN`, remembered in the
+browser). All texts live in `src/i18n/{en,uk}.ts`; the Ukrainian dictionary must define every key
+and use the same placeholders (checked by the compiler and `i18n.test.ts`).
+
+## What the demo shows
+
+| Part | What it is |
+|---|---|
+| Game | A TypeScript port of the Python game engine, checked against `simulation/golden` traces in CI. |
+| Backend roles | `src/demo/server.ts` plays coordinator, source and virtual controller in the page. |
+| Radio channel (CSI) | A synthetic channel model, a detector and three live views (below). |
+| 3D field | The play area with the router (TX) and receiver (RX) and the radio paths through the players. |
+| Play it yourself | Hold the button or Space: the simulated person walks at 1.4 m/s. |
+
+## The synthetic CSI model (`src/csi`)
+
+This is a **teaching model**, not a propagation simulator and not measured data. It shows how CSI
+sensing works in principle.
+
+* **Channel.** 52 subcarriers (Wi-Fi HT20), 2.437 GHz, one measurement every 10 ms. The static room
+  is four multipath components; a person adds one reflection whose path length
+  (TX → person → RX) changes with their position:
+  `H_k = Σ a_i e^{j(φ_i − 2π f_k τ_i)} + A e^{−j 2π (f_c + f_k) L(t) / c} + noise`.
+  Walking at 1.4 m/s spins the phase at about 20 Hz, so the amplitude `|H_k|` swings; a still
+  person only adds a small breathing term (±1.5 mm of path length).
+* **Calibration.** On an *empty* room for 1.5 s: per-subcarrier mean and the noise floor σ².
+  A round can only start when the source is ready (calibrating sources are shown as such).
+* **Detector.** Score = mean per-subcarrier amplitude variance over the last 0.4 s divided by the
+  empty-room noise floor; refreshed 10 times a second. **MOVE** above 20, **STILL** below 5, in
+  between **UNKNOWN** (the detector does not guess). Thresholds were chosen from simulated data:
+  an empty or standing person scores 1.0–1.6, walking (even at 0.2 m/s) 170–260.
+* **Latency.** The window is 0.4 s, so letting go of the button is noticed after about 0.4 s.
+  That is the practical reason for the grace period after RED (the demo default is 1 s).
+* **Interference.** A slider multiplies the noise (×1, ×3, ×5, ×7). Moderate interference makes
+  a still person score ≈ 9 (UNKNOWN, nobody is punished); strong interference scores ≈ 25 (MOVE:
+  a false alarm). The simple detector cannot tell high noise from motion; a real one would also
+  estimate the noise floor adaptively.
+* **Mode A.** Every player gets a separate radio link and a position from a stand-in for the
+  experimental tracking layer. Telling real people apart from one channel is an open research
+  question of the real project; the card says so.
+* **Mode B.** No spatial view: the zone glows when it senses motion, nothing about position is shown.
+
+The three views: the **waterfall** (subcarrier × time, colour = deviation from the recent average,
+so a standing person is background and only change lights up), the **spectrum** (amplitude per
+subcarrier now vs. the empty room), and the **motion score** on a log scale with the thresholds and
+the game phase behind it.
+
+## What it proves and what it does not
+
+It proves that the explanation is coherent and that the game logic reacts to a detector's decisions
+the way the real pipeline would (latency, UNKNOWN, false alarms). It proves nothing about how well
+real Wi-Fi hardware senses people: that is validated separately on physical equipment, and every
+screen says so.
+
+## Running and publishing
+
+```powershell
+cd apps/web
+npm run dev:landing      # http://localhost:5174/red-green-light/
+npm run build:landing    # apps/web/dist-landing
+npm run preview:landing  # http://localhost:4173/red-green-light/
+npm run e2e:landing      # builds, serves under /red-green-light/ and tests it in Chromium
+```
+
+`.github/workflows/pages.yml` deploys `dist-landing` to GitHub Pages on pushes to `main`
+(one-time: repository Settings → Pages → Source: GitHub Actions).

@@ -1,58 +1,90 @@
-import { Component, lazy, Suspense, useMemo, type ReactNode } from "react"
+import { Component, lazy, Suspense, useMemo, useSyncExternalStore, type ReactNode } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { CsiLab } from "@/csi/lab"
+import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
 import { SCENE, placePlayers } from "./scene"
 
 const FieldView = lazy(() => import("./FieldView"))
 
 /** WebGL can be unavailable (old GPU, locked-down browser): degrade to a message, not a crash. */
-class WebGlBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class WebGlBoundary extends Component<
+  { children: ReactNode; message: string },
+  { failed: boolean }
+> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
   render() {
-    if (this.state.failed) {
-      return (
-        <p className="text-sm text-amber-400">3D view is unavailable (WebGL could not start).</p>
-      )
-    }
+    if (this.state.failed) return <p className="text-sm text-amber-400">{this.props.message}</p>
     return this.props.children
   }
 }
 
-export function FieldCard() {
+const noopSubscribe = () => () => {}
+
+/** The channel summary (10 Hz), or null when there is no radio channel to show. */
+function useRadio(lab: CsiLab | null) {
+  const summary = useSyncExternalStore(lab ? lab.subscribe.bind(lab) : noopSubscribe, () =>
+    lab ? lab.summary() : null,
+  )
+  const hasCsi = useGameStore((s) => s.source?.capabilities.rawCsi ?? false)
+  return lab && hasCsi ? summary : null
+}
+
+export function FieldCard({
+  lab = null,
+  footer,
+}: {
+  /** The synthetic radio channel (landing demo); its beams are drawn in the room. */
+  lab?: CsiLab | null
+  /** Controls placed right under the picture (the landing's "play it yourself" panel). */
+  footer?: ReactNode
+}) {
+  const t = useT()
   const game = useGameStore((s) => s.game)
   const finishZone = useGameStore((s) => s.config?.finishZoneId ?? "finish")
+  const radio = useRadio(lab)
   const players = game?.players
   const placements = useMemo(() => placePlayers(players ?? [], finishZone), [players, finishZone])
   const anyMeasured = placements.some((p) => p.measured)
   const phase = game?.phase ?? "idle"
+  const mode = game?.gameMode ?? "B"
+  const zoneState = radio?.links[0]?.state ?? game?.zoneMotion ?? "unknown"
+
+  const note =
+    placements.length === 0
+      ? t("field.empty")
+      : anyMeasured
+        ? t("field.measured")
+        : t("field.noPositions")
 
   return (
-    <Card className="md:col-span-2">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          Field view
-          <Badge variant="outline">
-            provisional field {SCENE.widthM}×{SCENE.lengthM} m
-          </Badge>
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+          {t("field.title")}
+          <Badge variant="outline">{t("field.badge", { w: SCENE.widthM, l: SCENE.lengthM })}</Badge>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        <WebGlBoundary>
-          <Suspense fallback={<p className="text-sm text-zinc-500">Loading 3D view…</p>}>
-            <FieldView placements={placements} phase={phase} />
+      <CardContent className="flex flex-col gap-3">
+        <WebGlBoundary message={t("field.unavailable")}>
+          <Suspense fallback={<p className="text-sm text-zinc-500">{t("field.loading")}</p>}>
+            <FieldView
+              placements={placements}
+              phase={phase}
+              mode={mode}
+              zoneState={zoneState}
+              radio={radio}
+            />
           </Suspense>
         </WebGlBoundary>
+        {footer}
         <p className="text-xs text-zinc-500" data-testid="field-note">
-          {placements.length === 0
-            ? "Start a round to place the players."
-            : anyMeasured
-              ? "Positions come from the source and are interpolated for display only."
-              : "This source reports no positions: players are shown in lanes (a reported finish zone is shown). Nothing is estimated."}{" "}
-          Field size is a placeholder until the scene manifest is agreed.
+          {note} {radio && `${t("field.radioNote")} `}
+          {t("field.placeholder")}
         </p>
       </CardContent>
     </Card>

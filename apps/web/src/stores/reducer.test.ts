@@ -154,8 +154,9 @@ describe("reduceEvent", () => {
       1,
     ).state
     expect(state.log.map((l) => l.id)).toEqual([12, 11])
-    expect(state.log[1].text).toContain("player 1")
-    expect(state.log[0].text).toContain("violation")
+    // structured entries: the text is built at render time in the current language
+    expect(state.log[1]).toMatchObject({ kind: "violation", playerId: "1" })
+    expect(state.log[0]).toMatchObject({ kind: "finished", reason: "violation", winnerId: null })
   })
 
   it("keeps the log bounded", () => {
@@ -180,7 +181,8 @@ describe("reduceEvent", () => {
       event("system.error", 12, { code: "SOURCE_UNAVAILABLE", message: "lost", recoverable: true }),
       1,
     ).state
-    expect(state.error).toBe("lost")
+    expect(state.error).toEqual({ code: "SOURCE_UNAVAILABLE", message: "lost" })
+    expect(state.log[0]).toMatchObject({ kind: "error", code: "SOURCE_UNAVAILABLE" })
     const fresh = reduceEvent(state, event("system.snapshot", 20, { game: snapshot(), source }), 1)
     expect(fresh.state.error).toBeNull()
   })
@@ -391,6 +393,6 @@ describe("event log", () => {
       event("game.started", 12, { sessionId: "s-2", config: {} as never }),
       2,
     ).state
-    expect(state.log.map((entry) => entry.text)).toEqual(["Round started"])
+    expect(state.log.map((entry) => entry.kind)).toEqual(["roundStarted"])
   })
 })

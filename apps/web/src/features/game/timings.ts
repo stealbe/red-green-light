@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/i18n"
 import type { GameConfig } from "@/types/contracts"
 
 export type TimingKey =
@@ -12,20 +13,21 @@ export type TimingKey =
 
 export interface TimingField {
   key: TimingKey
-  label: string
+  /** Message key of the field label. */
+  label: MessageKey
   /** Zero is meaningful (e.g. no countdown, no grace period). */
   allowZero: boolean
 }
 
 export const TIMING_FIELDS: TimingField[] = [
-  { key: "countdownMs", label: "Countdown", allowZero: true },
-  { key: "greenMinMs", label: "Green min", allowZero: false },
-  { key: "greenMaxMs", label: "Green max", allowZero: false },
-  { key: "redGraceMs", label: "Red grace", allowZero: true },
-  { key: "redMinMs", label: "Red min", allowZero: false },
-  { key: "redMaxMs", label: "Red max", allowZero: false },
-  { key: "roundTimeoutMs", label: "Round timeout", allowZero: false },
-  { key: "unknownAbortMs", label: "Source-loss timeout", allowZero: false },
+  { key: "countdownMs", label: "timings.countdown", allowZero: true },
+  { key: "greenMinMs", label: "timings.greenMin", allowZero: false },
+  { key: "greenMaxMs", label: "timings.greenMax", allowZero: false },
+  { key: "redGraceMs", label: "timings.redGrace", allowZero: true },
+  { key: "redMinMs", label: "timings.redMin", allowZero: false },
+  { key: "redMaxMs", label: "timings.redMax", allowZero: false },
+  { key: "roundTimeoutMs", label: "timings.roundTimeout", allowZero: false },
+  { key: "unknownAbortMs", label: "timings.unknownAbort", allowZero: false },
 ]
 
 export type TimingForm = Record<TimingKey, string>
@@ -36,36 +38,41 @@ export function toForm(config: GameConfig): TimingForm {
   return form
 }
 
+/** A validation problem as data; the UI turns it into a sentence in the current language. */
+export type TimingProblem =
+  | { kind: "number" | "zeroOrMore" | "positive"; label: MessageKey }
+  | { kind: "greenRange" | "redRange" }
+
 export interface ParseResult {
   values: Partial<Record<TimingKey, number>>
-  /** One message per problem; empty when the form is valid. */
-  errors: string[]
+  /** One entry per problem; empty when the form is valid. */
+  errors: TimingProblem[]
 }
 
 /** Seconds (text) -> milliseconds, with the same rules the backend enforces. */
 export function parseForm(form: TimingForm): ParseResult {
   const values: Partial<Record<TimingKey, number>> = {}
-  const errors: string[] = []
+  const errors: TimingProblem[] = []
   for (const field of TIMING_FIELDS) {
     const text = form[field.key].trim().replace(",", ".")
     const seconds = Number(text)
     if (text === "" || !Number.isFinite(seconds)) {
-      errors.push(`${field.label}: enter a number of seconds`)
+      errors.push({ kind: "number", label: field.label })
       continue
     }
     const ms = Math.round(seconds * 1000)
     if (ms < 0 || (ms === 0 && !field.allowZero)) {
-      errors.push(`${field.label}: must be ${field.allowZero ? "0 or more" : "greater than 0"}`)
+      errors.push({ kind: field.allowZero ? "zeroOrMore" : "positive", label: field.label })
       continue
     }
     values[field.key] = ms
   }
   const { greenMinMs, greenMaxMs, redMinMs, redMaxMs } = values
   if (greenMinMs !== undefined && greenMaxMs !== undefined && greenMinMs > greenMaxMs) {
-    errors.push("Green min must not exceed green max")
+    errors.push({ kind: "greenRange" })
   }
   if (redMinMs !== undefined && redMaxMs !== undefined && redMinMs > redMaxMs) {
-    errors.push("Red min must not exceed red max")
+    errors.push({ kind: "redRange" })
   }
   return { values, errors }
 }

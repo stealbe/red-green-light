@@ -1,26 +1,16 @@
-import type { GamePhase, RoundEndReason } from "@/types/contracts"
+import type { Lang } from "@/i18n"
 
-export const PHASE_LABEL: Record<GamePhase, string> = {
-  idle: "Idle",
-  countdown: "Get ready",
-  green: "GREEN — move",
-  red_grace: "RED — grace",
-  red: "RED — freeze",
-  finished: "Finished",
-}
-
-export const REASON_LABEL: Record<RoundEndReason, string> = {
-  winner: "Winner",
-  violation: "Violation on RED",
-  all_eliminated: "All players eliminated",
-  timeout: "Round timed out",
-  stopped: "Stopped by host",
-  source_unavailable: "Motion source unavailable",
-}
-
-export function formatSeconds(ms: number | null): string {
+/** "1.5 s" in English, "1,5 с" in Ukrainian. */
+export function formatSeconds(ms: number | null, lang: Lang = "en"): string {
   if (ms === null) return "—"
-  return `${(Math.max(0, ms) / 1000).toFixed(1)} s`
+  const value = (Math.max(0, ms) / 1000).toFixed(1)
+  return lang === "uk" ? `${value.replace(".", ",")} с` : `${value} s`
+}
+
+/** A number with a fixed number of decimals: "192.4" in English, "192,4" in Ukrainian. */
+export function formatDecimal(value: number, digits: number, lang: Lang = "en"): string {
+  const text = value.toFixed(digits)
+  return lang === "uk" ? text.replace(".", ",") : text
 }
 
 /** Seconds remaining until `endsAt`, or null when there is no deadline. */
@@ -39,4 +29,21 @@ export function mockScenarioFromMessage(message: string | null): string {
 export function replayDatasetFromMessage(message: string | null): string | null {
   const match = /^observation replay '([^']+)'/.exec(message ?? "")
   return match ? match[1] : null
+}
+
+/** Device matrix text -> message key suffix, e.g. "WINNER 2" -> { key: "WINNER", rest: " 2" }. */
+export function splitDeviceMessage(message: string): { key: string; rest: string } {
+  const known = [
+    "WINNER",
+    "VIOLATION",
+    "ALL OUT",
+    "TIME UP",
+    "STOPPED",
+    "NO SIGNAL",
+    "SIGNAL LOST",
+    "FINISH",
+  ]
+  const found = known.find((word) => message === word || message.startsWith(`${word} `))
+  if (!found) return { key: "", rest: message }
+  return { key: found.replace(" ", "_"), rest: message.slice(found.length) }
 }
