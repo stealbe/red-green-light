@@ -179,7 +179,7 @@ const char* cueName(Cue cue) {
   }
 }
 
-DeviceCore::DeviceCore(unsigned long ttlMs) : ttlMs_(ttlMs) {}
+DeviceCore::DeviceCore(uint32_t ttlMs) : ttlMs_(ttlMs) {}
 
 std::string DeviceCore::cached(const std::string& commandId) const {
   for (const CachedAck& a : acks_)
@@ -198,7 +198,7 @@ std::string DeviceCore::remember(const std::string& commandId, long sequence, co
   return line;
 }
 
-std::string DeviceCore::handleLine(const std::string& line, unsigned long nowMs) {
+std::string DeviceCore::handleLine(const std::string& line, uint32_t nowMs) {
   std::vector<Field> fields;
   size_t i = 0;
   if (!parseObject(line, i, fields, 0)) return std::string();
@@ -260,10 +260,10 @@ void DeviceCore::enterSafeState(const char* errorCode, const char* message) {
   errorCode_ = errorCode;
 }
 
-void DeviceCore::tick(unsigned long nowMs) {
+void DeviceCore::tick(uint32_t nowMs) {
   bool lit = hasDisplay_ && display_.light != Light::Off;
   // Unsigned subtraction stays correct across the millis() wrap-around.
-  if (lit && static_cast<unsigned long>(nowMs - lastCommandAt_) > ttlMs_)
+  if (lit && static_cast<uint32_t>(nowMs - lastCommandAt_) > ttlMs_)
     enterSafeState("COMMAND_EXPIRED", "SIGNAL LOST");
 }
 

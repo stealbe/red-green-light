@@ -5,6 +5,7 @@
 // host tests (firmware/esp32/test), so the command semantics are verified without hardware.
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -26,15 +27,17 @@ const char* cueName(Cue cue);
 
 class DeviceCore {
  public:
+  // Time is a 32-bit millisecond counter like Arduino's millis() (wraps every ~49.7 days),
+  // on every platform: `unsigned long` is 64-bit on 64-bit Linux and would not wrap.
   // After `ttlMs` without any command a lit display falls back to the safe indication.
-  explicit DeviceCore(unsigned long ttlMs = 15000UL);
+  explicit DeviceCore(uint32_t ttlMs = 15000U);
 
   // Handles one command line. Returns the acknowledgement line (no trailing newline), or an empty
   // string when the line is not a command that can be acknowledged (no commandId/sequence).
-  std::string handleLine(const std::string& line, unsigned long nowMs);
+  std::string handleLine(const std::string& line, uint32_t nowMs);
 
   // Call regularly: command expiry -> safe indication (everything off, no audio).
-  void tick(unsigned long nowMs);
+  void tick(uint32_t nowMs);
 
   // Link lost (serial closed / host silent by other means): same safe indication.
   void enterSafeState(const char* errorCode, const char* message);
@@ -57,8 +60,8 @@ class DeviceCore {
   std::string remember(const std::string& commandId, long sequence, const char* status,
                        const char* errorCode);
 
-  unsigned long ttlMs_;
-  unsigned long lastCommandAt_ = 0;
+  uint32_t ttlMs_;
+  uint32_t lastCommandAt_ = 0;
   long lastSequence_ = -1;
   Display display_;
   bool hasDisplay_ = false;

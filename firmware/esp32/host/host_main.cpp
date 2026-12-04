@@ -6,6 +6,7 @@
 //   STATE                -> {"hasDisplay":..,"light":..,"phase":..,"remainingMs":..,"message":..,
 //                            "winnerId":..,"error":..}
 //   CUE                  -> cue name; the one-shot cue is consumed
+#include <cstdint>
 #include <iostream>
 #include <string>
 
@@ -27,11 +28,11 @@ int main() {
     if (!line.empty() && line.back() == '\r') line.pop_back();
     if (line.rfind("CMD ", 0) == 0) {
       size_t space = line.find(' ', 4);
-      unsigned long now = std::stoul(line.substr(4, space - 4));
+      uint32_t now = static_cast<uint32_t>(std::stoull(line.substr(4, space - 4)));
       std::string ack = core.handleLine(line.substr(space + 1), now);
       std::cout << (ack.empty() ? "NOACK" : ack) << "\n";
     } else if (line.rfind("TICK ", 0) == 0) {
-      core.tick(std::stoul(line.substr(5)));
+      core.tick(static_cast<uint32_t>(std::stoull(line.substr(5))));
     } else if (line == "LINKDOWN") {
       core.enterSafeState("LINK_DOWN", "SIGNAL LOST");
     } else if (line == "STATE") {
