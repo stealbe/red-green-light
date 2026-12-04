@@ -68,10 +68,10 @@ IDLE has null sessionId/deadlines, empty roster and null result. A final result 
 | HTTP | Meaning |
 |---|---|
 | 400 | Semantic input error |
-| 401 / 403 | Authentication / authorization failure when protected |
+| 401 / 403 | Reserved (no authentication: the API is local-only) |
 | 404 | Unknown dataset or resource ID |
 | 409 | Wrong phase, unsupported capability, source not ready |
 | 422 | Schema/validation error |
 | 503 | Required subsystem unavailable |
 
-Normalize FastAPI validation errors into the envelope while preserving useful field paths; no stack traces in production. Serialize commands in coordinator; repeated start returns 409, repeated stop/reset are safe. If deployed publicly enforce host authorization for commands, no unrestricted physical controls. Initial local-only use can run without application authentication behind a trusted boundary.
+Normalize FastAPI validation errors into the envelope while preserving useful field paths; no stack traces in production. Serialize commands in coordinator; repeated start returns 409, repeated stop/reset are safe. The API is local-only by project decision: the backend listens on loopback and is never published, so there is no application authentication. 401/403 are reserved and not used in v1. Do not bind the backend to a non-loopback address.

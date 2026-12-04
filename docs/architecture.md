@@ -2,7 +2,7 @@
 
 ## 1. Approach
 
-A modular Python backend owns authoritative game state. React is a client, not a second game engine. In-process typed events and bounded queues are enough for the initial online prototype. No database, Redis, broker or microservices are required for B. A separate RF compute process is an optional adapter if Sionna workloads cannot run within the API process budget.
+A modular Python backend owns authoritative game state. React is a client, not a second game engine. In-process typed events and bounded queues are enough for the local prototype. No database, Redis, broker or microservices are required for B. A separate RF compute process is an optional adapter if Sionna workloads cannot run within the API process budget.
 
 ```mermaid
 flowchart LR
@@ -103,7 +103,7 @@ The current empty `core/game`, `core/csi`, `core/detection`, `core/tracking` pla
 
 FastAPI lifespan creates one coordinator, one authoritative active session, source tasks and publisher. Start with a single Uvicorn worker; multiple workers would create divergent in-memory state. Serialize mutations through the coordinator (one lock or command queue), release locks before I/O. Use monotonic time for live deadlines; UTC timestamps for external reporting. CPU/GPU RF work must not block the event loop. Bound observation queues; when overloaded report dropped data and invalidate affected observations rather than silently claiming STILL. Controller and diagnostics failures are isolated from the game. Source failure during a round triggers a safe pause/abort policy (game-engine.md).
 
-Online MVP: serve built React assets via a static host or reverse proxy, forward `/api` and `/ws` to FastAPI, HTTPS/WSS in production. Vite proxy is development-only. Initially deploy one demonstration instance with one active round; multiple independent rooms, persistence and authentication are separate scope. For public access require host authorization or restrict access behind a private gateway; CORS alone is not authorization. Keep write access and physical controller endpoints private by default.
+**Local-only delivery (project decision).** The whole system (backend, dashboard, simulation, virtual controller, tests) runs on the presenter's own machine; nothing is deployed to a server. The only externally hosted artifact is the static project landing page, which contains no backend, API, WebSocket or game state (screenshots/recorded demo only). Consequences: the backend binds to loopback (`APP_HOST=127.0.0.1`, the default) and must not be exposed to a network; CORS allows only the local dev origin; no application authentication, HTTPS/WSS or multi-room support is planned; the Vite proxy (`/api`, `/ws`) is how the browser reaches the backend. One local instance runs one active round.
 
 ## 5. Ownership
 

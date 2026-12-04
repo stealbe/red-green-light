@@ -1,6 +1,6 @@
 # WebSocket protocol
 
-Endpoint `/ws/events`. Server-to-client stream for realtime state and diagnostics; use REST for host commands. Browser constructs URL from configured relative path and current origin (ws for HTTP, wss for HTTPS). Do not hardcode localhost for production.
+Endpoint `/ws/events`. Server-to-client stream for realtime state and diagnostics; use REST for host commands. Browser constructs URL from configured relative path and current origin (ws for HTTP, wss for HTTPS); in local development the Vite proxy forwards `/ws` to the backend.
 
 ## Envelope
 
@@ -43,4 +43,4 @@ On subscription, atomically capture snapshot and register a bounded subscriber q
 
 Never block game progress on a slow browser. Bound per-client queue (initial proposal 256 messages), disconnect slow subscribers and let them resync. Do not drop authoritative events without signalling a gap. Downsample tracking and diagnostics before publishing (initial 10 Hz tracking, 5 Hz diagnostics, configurable). Raw high-rate CSI stays in backend/datasets; send aggregated graph data via a future diagnostics API/stream. Heartbeats are connection-local. Keep game state as authoritative, render smooth motion through interpolation, mark stale positions visibly. No polling loop needed for normal state updates.
 
-If access is protected, validate WS origin and authorization separately from HTTP CORS. Do not expose secrets in event payloads or URL query strings.
+The stream is local-only (no authentication). Do not expose secrets in event payloads or URL query strings.

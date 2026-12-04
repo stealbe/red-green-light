@@ -16,6 +16,6 @@ Status: proposed technical specification (v0.1). The team has not yet approved t
 
 ## Requirements baseline
 
-The team document specifies a shared game engine; B is the minimal single-participant or zone-motion build, with calibration, MOVE/STILL/UNKNOWN, automatic GREEN/RED and manual finish allowed. A adds 2–4 participants, experimental individual tracking and positioning, 3D visualization and ESP32 indication/audio. Both support diagnostics. Online demonstration is the primary target; physical hardware is optional. Synthetic or mocked data does not establish real-world sensing accuracy.
+The team document specifies a shared game engine; B is the minimal single-participant or zone-motion build, with calibration, MOVE/STILL/UNKNOWN, automatic GREEN/RED and manual finish allowed. A adds 2–4 participants, experimental individual tracking and positioning, 3D visualization and ESP32 indication/audio. Both support diagnostics. The primary deliverable is a demonstration that runs entirely on the local machine (no hosted backend; only the static project landing page is hosted); physical hardware is optional. Synthetic or mocked data does not establish real-world sensing accuracy.
 
 Everything more specific in these documents (routes, field names, defaults, timing, policies, deployment topology) is a proposal unless explicitly marked as a team requirement. Open decisions are tracked in implementation.md. Examples are illustrative, not captured measurements.

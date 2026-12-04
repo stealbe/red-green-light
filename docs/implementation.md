@@ -30,7 +30,7 @@ Status: draft for team review. Requirements source: shared team checklist linked
 | D07 | Coordinate frame, field sizes, zone/GLB manifest | 3D + RF | 3D and finish |
 | D08 | Truth alignment, metric denominators and acceptance thresholds | QA + RF | validation claims |
 | D09 | Controller transport, hardware substitutions and physical compatibility | Software + RF + 3D | Wokwi/physical |
-| D10 | Deployment access, host authorization and shared-session policy | Software + Team Lead | public demo |
+| D10 | ~~Deployment access, host authorization~~ Closed: local-only, no hosted backend, no authentication; only a static landing page is hosted | Software + Team Lead | — |
 | D11 | Package layout, event schema v1, REST paths, WS ordering | Software + team | integration |
 
 All decisions currently proposed or unresolved; approval is not implied by this file. Record decision, date, reviewer and affected documents after agreement. Unresolved RF fields do not block mock-based B development if normalized observation contract is agreed. Do not promise physical feasibility or A individual tracking until validated.
@@ -65,10 +65,12 @@ Suggested commits: `docs: define software architecture and integration contracts
 | Firmware protocol core (host-tested), ESP32/Wokwi project | core done; ESP32/Wokwi build UNVERIFIED |
 | Web: virtual device card, timing editor, Plotly motion timeline, provisional 3D field view | done |
 | Playwright e2e (CI job) | done |
-| 3D scene manifest (D07), real RF/physical adapters, track association policy (D06), deployment auth (D10) | blocked on other owners |
+| 3D scene manifest (D07), real RF/physical adapters, track association policy (D06) | blocked on other owners |
+| Static project landing page (no backend) | next |
+| One-command local run and local-only guardrails | next |
 
 Implementation decisions: the engine does not associate tracks with players or filter by sequence (coordinator does, via `bind_track`); the mock identity mapping is player *i* ↔ `track-i`, other sources return 409 `IDENTITY_UNVERIFIED` for mode A until an association policy is approved. Live deadlines use a monotonic clock. Only `mock` sources are selectable; other modes return 409 `UNSUPPORTED_SOURCE`.
 
 ## Next stage
 
-Implement pure Game Engine first using mock normalized observations. Then coordinator, API/WS and B dashboard. Integrate RF detector once it satisfies the agreed port. Extend to A tracking, 3D, virtual controller and Wokwi only with appropriate capability labels. Keep physical integration optional and independent of the online delivery schedule.
+Implement pure Game Engine first using mock normalized observations. Then coordinator, API/WS and B dashboard. Integrate RF detector once it satisfies the agreed port. Extend to A tracking, 3D, virtual controller and Wokwi only with appropriate capability labels. Keep physical integration optional and independent of the delivery schedule. Everything runs locally; only the static landing page is hosted.

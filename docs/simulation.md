@@ -44,8 +44,8 @@ For RF datasets add CSI manifest/payload reference, source provenance (synthetic
 
 The scenario `a-walk-to-finish` also carries scripted positions (meters, x across / y toward the finish), so the capabilities include `position`; the web field view uses them for display only. Sources without positions show lane layouts and say so; the UI never estimates a position.
 
-## Replay and online deployment
+## Replay and local demonstration
 
 Replay follows recorded relative times mapped to session time, with 1x as default. If accelerated replay is introduced, advance the virtual game clock and source together; never speed up only CSI while using wall-clock phase deadlines. On EOF report source end; if round still active, abort with source_unavailable. Replaying identical data/settings/seed should reproduce decisions. Keep calibration segment separate from active round time.
 
-For first online release, use precomputed scenarios and no GPU requirement. If live Sionna is pursued, isolate compute from API via an adapter and bounded queue; benchmark latency and hardware before deciding on a separate server. Record data loss and compute delays. Provide visible source badge, provenance and capability status on every demonstration screen.
+The local demonstration uses precomputed scenarios and no GPU requirement. If live Sionna is pursued, isolate compute from API via an adapter and bounded queue; benchmark latency and hardware before deciding on a separate server. Record data loss and compute delays. Provide visible source badge, provenance and capability status on every demonstration screen.
