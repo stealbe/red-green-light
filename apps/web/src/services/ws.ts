@@ -45,6 +45,9 @@ export interface ConnectHandlers {
   onStatus(status: ConnectionStatus): void
 }
 
+/** How the dashboard receives events: the WebSocket client, or the landing-page simulator. */
+export type Transport = (handlers: ConnectHandlers) => EventsConnection
+
 export function connectEvents(handlers: ConnectHandlers): EventsConnection {
   let socket: WebSocket | null = null
   let attempt = 0

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react"
-import { connectEvents } from "@/services/ws"
+import type { Transport } from "@/services/ws"
 import { useGameStore } from "@/stores/gameStore"
 
 /** Connect to /ws/events for the lifetime of the component; reconnect on sequence gaps. */
-export function useRealtime(): void {
+export function useRealtime(transport: Transport): void {
   useEffect(() => {
     const store = useGameStore.getState()
-    const connection = connectEvents({
+    const connection = transport({
       onStatus: (status) => {
         store.setConnection(status)
         if (status === "live") {
@@ -20,7 +20,7 @@ export function useRealtime(): void {
       },
     })
     return () => connection.close()
-  }, [])
+  }, [transport])
 }
 
 /**

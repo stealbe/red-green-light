@@ -1,5 +1,6 @@
 import { create } from "zustand"
-import { ApiError, api } from "@/services/api"
+import { ApiError } from "@/services/api"
+import { getBackend } from "@/services/backend"
 import type { ConnectionStatus } from "@/services/ws"
 import type {
   DatasetInfo,
@@ -66,7 +67,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const next = { ...current, ...change }
       if (next.gameMode === "A" && next.playerCount < 2) next.playerCount = 2
       if (next.gameMode === "B" && next.playerCount > 1) next.playerCount = 1
-      set({ config: await api.setConfig(next) })
+      set({ config: await getBackend().setConfig(next) })
     })
   }
 
@@ -88,7 +89,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     async loadConfig() {
       try {
-        set({ config: await api.getConfig() })
+        set({ config: await getBackend().getConfig() })
       } catch (error) {
         set({ commandError: messageOf(error) })
       }
@@ -96,7 +97,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     async loadDevice() {
       try {
-        set({ device: await api.getDevice(), deviceReceivedAtMs: performance.now() })
+        set({ device: await getBackend().getDevice(), deviceReceivedAtMs: performance.now() })
       } catch {
         // No controller configured (404): the panel simply stays empty.
       }
@@ -104,31 +105,34 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     setLink: (up) =>
       command(async () => {
-        set({ device: await api.setVirtualLink(up), deviceReceivedAtMs: performance.now() })
+        set({
+          device: await getBackend().setVirtualLink(up),
+          deviceReceivedAtMs: performance.now(),
+        })
       }),
 
     async loadDatasets() {
       try {
-        set({ datasets: await api.getDatasets() })
+        set({ datasets: await getBackend().getDatasets() })
       } catch (error) {
         set({ commandError: messageOf(error) })
       }
     },
 
-    start: () => command(() => api.start()),
-    stop: () => command(() => api.stop()),
+    start: () => command(() => getBackend().start()),
+    stop: () => command(() => getBackend().stop()),
     reset: async () => {
-      await command(() => api.reset())
+      await command(() => getBackend().reset())
       await get().loadConfig()
     },
-    finish: () => command(() => api.finish()),
+    finish: () => command(() => getBackend().finish()),
     saveConfig: (change) => updateConfig(change),
     setMode: (gameMode) => updateConfig({ gameMode }),
     setPlayerCount: (playerCount) => updateConfig({ playerCount }),
     setSource: async (mode, id) => {
       await command(async () => {
         const target = mode === "replay" ? { datasetId: id } : { scenarioId: id }
-        set({ source: await api.selectSource(mode, target) })
+        set({ source: await getBackend().selectSource(mode, target) })
       })
       await get().loadConfig() // the source mode is part of the effective config
     },

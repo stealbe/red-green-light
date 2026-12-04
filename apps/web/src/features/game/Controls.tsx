@@ -1,16 +1,11 @@
+import { useContext } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { useGameStore } from "@/stores/gameStore"
 import type { SourceMode } from "@/types/contracts"
+import { ScenarioOptions } from "./scenarioOptions"
 import { mockScenarioFromMessage, replayDatasetFromMessage } from "./format"
-
-const SCENARIOS = [
-  { id: "still", label: "Still (calm)" },
-  { id: "move", label: "Move (violates on RED)" },
-  { id: "unknown", label: "Unknown (source loss)" },
-  { id: "finish", label: "Finish (mode A)" },
-]
 
 const SOURCES: { mode: SourceMode; label: string }[] = [
   { mode: "mock", label: "Mock" },
@@ -21,6 +16,7 @@ const selectClass =
   "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 text-sm disabled:opacity-50"
 
 export function Controls() {
+  const scenarios = useContext(ScenarioOptions)
   const connection = useGameStore((s) => s.connection)
   const game = useGameStore((s) => s.game)
   const config = useGameStore((s) => s.config)
@@ -176,7 +172,7 @@ export function Controls() {
               disabled={!canConfigure}
               onChange={(e) => void setSource("mock", e.target.value)}
             >
-              {SCENARIOS.map((s) => (
+              {scenarios.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
                 </option>
