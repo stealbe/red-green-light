@@ -9,6 +9,7 @@ from rlgl_core.contracts.enums import (
     MotionState,
     RoundEndReason,
 )
+from rlgl_core.contracts.events import SystemErrorData
 from rlgl_core.contracts.game import RoundResult
 from rlgl_core.contracts.hardware import DeviceAck, LightState, SoundCue
 
@@ -375,3 +376,107 @@ async def test_device_updates_are_published_without_keepalive_spam(rig):
     last = coordinator.bus.last_sequence
     await asyncio.sleep(0.2)
     assert coordinator.bus.last_sequence == last  # idle device: no chatter
+
+
+async def keep_bus_busy(bus, stop: asyncio.Event) -> None:
+    """Like a live round: authoritative events arrive continuously, the queue never goes idle."""
+    while not stop.is_set():
+        bus.publish("system.error", SystemErrorData(code="busy", message="x", recoverable=True))
+        await asyncio.sleep(0.005)
+
+
+@pytest.mark.asyncio
+async def test_link_restore_reconnects_while_events_keep_flowing(rig):
+    """Regression: housekeeping used to run only when the queue was idle, so during a live round
+    (continuous detection events) the supervisor never reconnected."""
+    # housekeeping (0.05 s) is longer than the gap between events, exactly like production
+    # (0.5 s housekeeping vs. detection events every ~0.1-0.2 s): the queue is never idle.
+    coordinator, _, _, clock = rig
+    holder: dict = {}
+    device = VirtualController(on_change=lambda s: holder["s"].report(s))
+    supervisor = DeviceSupervisor(
+        coordinator,
+        device,
+        housekeeping_s=0.05,
+        keepalive_s=60,
+        reconnect_min_s=0.02,
+        reconnect_max_s=0.05,
+    )
+    holder["s"] = supervisor
+    await supervisor.start()
+    stop = asyncio.Event()
+    spammer = asyncio.create_task(keep_bus_busy(coordinator.bus, stop))
+    try:
+        await wait_for(lambda: supervisor.status.connected)
+        await configure_a(coordinator)
+        await coordinator.start_game()
+        await advance_to(coordinator, clock, GREEN_1 + 100)
+        await wait_for(lambda: device.display and device.display.phase == GamePhase.GREEN)
+
+        device.set_link(False)
+        await wait_for(lambda: not supervisor.status.connected)
+        await asyncio.sleep(0.4)  # several attempts while the link is down
+        device.set_link(True)
+        await wait_for(lambda: supervisor.status.connected, timeout_s=2.0)
+        assert device.display and device.display.phase == GamePhase.GREEN
+    finally:
+        stop.set()
+        await spammer
+        await supervisor.stop()
+
+
+@pytest.mark.asyncio
+async def test_keepalive_still_runs_while_events_keep_flowing(make_coordinator, clock):
+    coordinator = make_coordinator()
+    await coordinator.startup()
+    holder: dict = {}
+    device = VirtualController(ttl_s=0.3, on_change=lambda s: holder["s"].report(s))
+    supervisor = DeviceSupervisor(
+        coordinator, device, housekeeping_s=0.05, keepalive_s=0.05, ack_timeout_s=0.2
+    )
+    holder["s"] = supervisor
+    await supervisor.start()
+    stop = asyncio.Event()
+    spammer = asyncio.create_task(keep_bus_busy(coordinator.bus, stop))
+    try:
+        await wait_for(lambda: supervisor.status.connected)
+        await configure_a(coordinator)
+        await coordinator.start_game()
+        await advance_to(coordinator, clock, GREEN_1 + 100)
+        await wait_for(lambda: device.display and device.display.phase == GamePhase.GREEN)
+        await asyncio.sleep(0.8)  # well past the 0.3 s device TTL
+        assert device.display.light == LightState.GREEN and device.error_code is None
+    finally:
+        stop.set()
+        await spammer
+        await supervisor.stop()
+        await coordinator.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_request_reconnect_skips_a_grown_backoff(make_coordinator, clock):
+    """After a long outage the retry delay is large; the host pressing "restore" must not wait."""
+    coordinator = make_coordinator()
+    await coordinator.startup()
+    holder: dict = {}
+    device = VirtualController(on_change=lambda s: holder["s"].report(s))
+    supervisor = DeviceSupervisor(
+        coordinator,
+        device,
+        housekeeping_s=0.01,
+        reconnect_min_s=0.05,
+        reconnect_max_s=30.0,  # a long outage would otherwise mean a very long wait
+    )
+    holder["s"] = supervisor
+    await supervisor.start()
+    try:
+        await wait_for(lambda: supervisor.status.connected)
+        device.set_link(False)
+        await wait_for(lambda: not supervisor.status.connected)
+        await asyncio.sleep(1.0)  # 0.05, 0.1, 0.2, 0.4 ...: the next attempt is far away
+        device.set_link(True)
+        supervisor.request_reconnect()
+        await wait_for(lambda: supervisor.status.connected, timeout_s=0.5)
+    finally:
+        await supervisor.stop()
+        await coordinator.shutdown()

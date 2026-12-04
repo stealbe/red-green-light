@@ -136,4 +136,6 @@ async def set_virtual_link(body: LinkRequest, device: Device) -> DeviceStatus:
     if settings.app_env == "production" or not isinstance(device.controller, VirtualController):
         raise AppError(404, "NOT_AVAILABLE", "Only available for the virtual controller.")
     device.controller.set_link(body.up)
+    if body.up:
+        device.request_reconnect()  # do not wait for a retry delay that grew during the outage
     return device.status

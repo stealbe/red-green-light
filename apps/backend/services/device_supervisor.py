@@ -29,6 +29,9 @@ from services.event_bus import EventBus, Subscriber
 
 log = logging.getLogger("rlgl.device")
 
+# Marks "no event arrived before the housekeeping deadline" (None is already the overflow signal).
+_IDLE: Any = object()
+
 _FINISH_MESSAGE = {
     RoundEndReason.WINNER: "WINNER",
     RoundEndReason.VIOLATION: "VIOLATION",
@@ -157,6 +160,15 @@ class DeviceSupervisor:
         with contextlib.suppress(Exception):
             await self.controller.disconnect()
 
+    def request_reconnect(self) -> None:
+        """Retry the connection at the next housekeeping tick, skipping any grown backoff.
+
+        For an explicit "restore" by the host: after a long outage the automatic retry delay can
+        be as long as ``reconnect_max_s``, which would make the button look broken.
+        """
+        self._backoff_s = self._reconnect_min_s
+        self._next_connect_at = 0.0
+
     def report(self, status: DeviceStatus) -> None:
         """Device-initiated change (link loss, command expiry); wired to the controller."""
         self._status = status
@@ -173,17 +185,23 @@ class DeviceSupervisor:
             try:
                 self._take_snapshot(first["data"]["game"])
                 await self._try_connect()
+                # Housekeeping (reconnect, keep-alive) is driven by the clock, NOT by the queue
+                # going idle: during a live round events arrive continuously, so an idle-only
+                # trigger would never fire and the device would never reconnect.
+                next_housekeeping = self._now() + self._housekeeping_s
                 while True:
+                    wait_s = max(0.0, next_housekeeping - self._now())
                     try:
-                        message = await asyncio.wait_for(
-                            subscriber.queue.get(), self._housekeeping_s
-                        )
+                        message = await asyncio.wait_for(subscriber.queue.get(), wait_s)
                     except TimeoutError:
-                        await self._housekeeping()
-                        continue
+                        message = _IDLE
                     if message is None:
                         break  # queue overflowed: re-open and resync from a fresh snapshot
-                    await self._handle(message)
+                    if message is not _IDLE:
+                        await self._handle(message)
+                    if self._now() >= next_housekeeping:
+                        await self._housekeeping()
+                        next_housekeeping = self._now() + self._housekeeping_s
             except asyncio.CancelledError:
                 raise
             except Exception:
