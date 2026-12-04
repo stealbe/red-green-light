@@ -9,16 +9,35 @@ import { PlayersCard } from "./PlayersCard"
 import { StatusBar } from "./StatusBar"
 import { TimingsCard } from "./TimingsCard"
 import { TrafficLight } from "./TrafficLight"
+import type { Transport } from "@/services/ws"
+import type { ReactNode } from "react"
 import { useRealtime } from "./hooks"
 
-export function Dashboard() {
-  useRealtime()
+export function Dashboard({
+  transport,
+  notice,
+  embedded = false,
+}: {
+  transport: Transport
+  notice?: ReactNode
+  /** Inside another page (landing): no full-height page chrome. */
+  embedded?: boolean
+}) {
+  useRealtime(transport)
+  const Root = embedded ? "div" : "main"
   const error = useGameStore((s) => s.commandError ?? s.error)
   const dismiss = useGameStore((s) => s.dismissError)
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-4 bg-zinc-950 p-4 text-zinc-100">
-      <StatusBar />
+    <Root
+      className={
+        embedded
+          ? "flex flex-col gap-4 text-zinc-100"
+          : "mx-auto flex min-h-screen max-w-5xl flex-col gap-4 bg-zinc-950 p-4 text-zinc-100"
+      }
+    >
+      <StatusBar embedded={embedded} />
+      {notice}
       {error && (
         <div
           role="alert"
@@ -40,6 +59,6 @@ export function Dashboard() {
         <EventLog />
         <TimingsCard />
       </div>
-    </main>
+    </Root>
   )
 }

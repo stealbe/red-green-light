@@ -11,7 +11,7 @@ const CONNECTION_LABEL: Record<ConnectionStatus, string> = {
   error: "Incompatible server",
 }
 
-export function StatusBar() {
+export function StatusBar({ embedded = false }: { embedded?: boolean }) {
   const connection = useGameStore((s) => s.connection)
   const source = useGameStore((s) => s.source)
   const game = useGameStore((s) => s.game)
@@ -19,7 +19,11 @@ export function StatusBar() {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{env.appName}</h1>
+        {embedded ? (
+          <h3 className="text-xl font-semibold tracking-tight">{env.appName}</h3>
+        ) : (
+          <h1 className="text-xl font-semibold tracking-tight">{env.appName}</h1>
+        )}
         <p className="text-sm text-zinc-400">Host dashboard · v{env.appVersion}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

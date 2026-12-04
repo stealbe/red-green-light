@@ -17,5 +17,12 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e"]
+  "include": [
+    "vite.config.ts",
+    "vite.landing.config.ts",
+    "playwright.config.ts",
+    "playwright.landing.config.ts",
+    "e2e",
+    "e2e-landing"
+  ]
 }

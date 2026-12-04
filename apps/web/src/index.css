@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Explicit sources: the landing build uses another Vite root, so auto-detection would miss src/. */
+@source "./";
+@source "../landing";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";

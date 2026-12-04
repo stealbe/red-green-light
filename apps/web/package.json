@@ -13,7 +13,10 @@
     "typecheck": "tsc -b --pretty false",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:landing": "playwright test -c playwright.landing.config.ts",
+    "dev:landing": "vite -c vite.landing.config.ts",
+    "build:landing": "vite build -c vite.landing.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

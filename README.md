@@ -120,6 +120,24 @@ inside each application directory.
 
 Local environment files must not be committed.
 
+## Landing Page
+
+The project landing page (`apps/web/landing`, sources in `apps/web/src/landing`) is the only part
+meant to be hosted. It is fully static and embeds an interactive demo that runs entirely in the
+visitor's browser on simulated data (no backend, no WebSocket, no real Wi-Fi measurement).
+
+```powershell
+cd apps/web
+npm run dev:landing      # http://localhost:5174/red-green-light/
+npm run build:landing    # output in apps/web/dist-landing
+npm run e2e:landing      # builds, serves under /red-green-light/ and tests it in Chromium
+```
+
+Publishing: `.github/workflows/pages.yml` deploys it to GitHub Pages on pushes to `main`. One-time
+setup: repository Settings → Pages → Source: **GitHub Actions**. The demo uses a TypeScript port of
+the game engine (`apps/web/src/engine`) that is verified against recorded traces of the Python
+reference engine (`simulation/golden`, regenerate with `core/tools/export_golden.py`).
+
 ## Code Quality
 
 Format the project:

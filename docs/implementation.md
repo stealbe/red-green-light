@@ -66,7 +66,9 @@ Suggested commits: `docs: define software architecture and integration contracts
 | Web: virtual device card, timing editor, Plotly motion timeline, provisional 3D field view | done |
 | Playwright e2e (CI job) | done |
 | 3D scene manifest (D07), real RF/physical adapters, track association policy (D06) | blocked on other owners |
-| Static landing page with a client-side (in-browser, no server) demo | next |
+| TypeScript port of the game engine, tied to the Python engine by golden traces (`simulation/golden`, regenerated and checked in CI) | done |
+| In-browser simulator (coordinator + mock/replay sources + virtual controller) behind the same Backend/Transport contracts as the HTTP API/WebSocket | done |
+| Static landing page with the client-side demo, GitHub Pages workflow (`pages.yml`), landing e2e (static build, no backend, no outgoing requests) | done; first Pages deployment UNVERIFIED (needs Settings → Pages → Source: GitHub Actions) |
 | One-command local run and local-only guardrails | next |
 
 Implementation decisions: the engine does not associate tracks with players or filter by sequence (coordinator does, via `bind_track`); the mock identity mapping is player *i* ↔ `track-i`, other sources return 409 `IDENTITY_UNVERIFIED` for mode A until an association policy is approved. Live deadlines use a monotonic clock. Only `mock` sources are selectable; other modes return 409 `UNSUPPORTED_SOURCE`.
