@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "b-red-violation",
+  "description": "B: motion in GREEN and during the grace period is allowed; motion at 4000 ms lands in RED and ends the round.",
+  "gameMode": "B",
+  "durationMs": 5000,
+  "observationFile": "observations.jsonl",
+  "provenance": {
+    "kind": "scripted",
+    "note": "Hand-written normalized observations, not CSI."
+  },
+  "recommendedConfig": {
+    "countdownMs": 1000,
+    "greenMinMs": 2000,
+    "greenMaxMs": 2000,
+    "redGraceMs": 500,
+    "redMinMs": 1000,
+    "redMaxMs": 1000,
+    "seed": 1,
+    "playerCount": 1
+  },
+  "expected": {
+    "reason": "violation",
+    "winnerId": null
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "MotionState": {
+      "enum": [
+        "move",
+        "still",
+        "unknown"
+      ],
+      "title": "MotionState",
+      "type": "string"
+    },
+    "ObservationQuality": {
+      "enum": [
+        "valid",
+        "uncertain",
+        "unavailable"
+      ],
+      "title": "ObservationQuality",
+      "type": "string"
+    },
+    "Position2D": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Position2D",
+      "type": "object"
+    },
+    "TrackState": {
+      "additionalProperties": false,
+      "properties": {
+        "trackId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Trackid",
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position2D"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zoneId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zoneid"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionState"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "quality": {
+          "$ref": "#/$defs/ObservationQuality"
+        }
+      },
+      "required": [
+        "trackId",
+        "motion",
+        "quality"
+      ],
+      "title": "TrackState",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "sessionId": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "sourceId": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Sourceid",
+      "type": "string"
+    },
+    "sequence": {
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "sessionTimeMs": {
+      "minimum": 0,
+      "title": "Sessiontimems",
+      "type": "integer"
+    },
+    "tracks": {
+      "items": {
+        "$ref": "#/$defs/TrackState"
+      },
+      "title": "Tracks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "sessionId",
+    "sourceId",
+    "sequence",
+    "sessionTimeMs",
+    "tracks"
+  ],
+  "title": "TrackingFrame",
+  "type": "object"
+}

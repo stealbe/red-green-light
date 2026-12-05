@@ -1,0 +1,119 @@
+{
+  "name": "b-timeout-wins-ties",
+  "description": "B: round timeout wins over a phase end at the same instant",
+  "clockStartMs": 100000,
+  "initialSessionId": "s-0",
+  "config": {
+    "gameMode": "B",
+    "playerCount": 1,
+    "sourceMode": "mock",
+    "countdownMs": 1000,
+    "greenMinMs": 2000,
+    "greenMaxMs": 2000,
+    "redMinMs": 1000,
+    "redMaxMs": 1000,
+    "redGraceMs": 500,
+    "roundTimeoutMs": 2000,
+    "observationMaxAgeMs": 1000,
+    "unknownAbortMs": 5000,
+    "finishZoneId": "finish",
+    "seed": 1
+  },
+  "steps": [
+    {
+      "step": {
+        "op": "start",
+        "roster": null,
+        "sessionId": "s-1"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "gameStarted",
+            "atMs": 0,
+            "sessionId": "s-1"
+          },
+          {
+            "type": "phaseChanged",
+            "atMs": 0,
+            "phase": "countdown",
+            "startedAtMs": 0,
+            "endsAtMs": 1000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 2,
+          "players": [
+            {
+              "id": "1",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 3000
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "phaseChanged",
+            "atMs": 1000,
+            "phase": "green",
+            "startedAtMs": 1000,
+            "endsAtMs": 3000
+          },
+          {
+            "type": "roundFinished",
+            "atMs": 3000,
+            "reason": "timeout",
+            "winnerId": null,
+            "finishedAtMs": 3000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3000,
+          "phase": "finished",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": null,
+          "roundEndsAtMs": null,
+          "revision": 4,
+          "players": [
+            {
+              "id": "1",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": {
+            "reason": "timeout",
+            "winnerId": null,
+            "finishedAtMs": 3000
+          }
+        }
+      }
+    }
+  ]
+}

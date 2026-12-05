@@ -1,0 +1,236 @@
+import { expect, test, type Page } from "@playwright/test"
+
+test.beforeEach(async ({ page }) => {
+  // The page is Ukrainian by default; most tests assert the English texts.
+  await page.addInitScript(() => localStorage.setItem("rlgl.lang", "en"))
+})
+
+/** Short phases so a round takes ~2 s: GREEN [0.1, 0.1 + green), then RED for 1.5 s. */
+async function setTimings(
+  page: Page,
+  { green = 0.4, red = 1.5, grace = 0 }: { green?: number; red?: number; grace?: number } = {},
+) {
+  await page.getByLabel("Countdown (s)").fill("0.1")
+  await page.getByLabel("Green min (s)").fill(String(green))
+  await page.getByLabel("Green max (s)").fill(String(green))
+  await page.getByLabel("Red grace (s)").fill(String(grace))
+  await page.getByLabel("Red min (s)").fill(String(red))
+  await page.getByLabel("Red max (s)").fill(String(red))
+  await page.getByRole("button", { name: "Apply timings" }).click()
+  await expect(page.getByRole("button", { name: "Apply timings" })).toBeDisabled()
+}
+
+async function openLanding(page: Page) {
+  await page.goto("./")
+  await expect(
+    page.getByRole("heading", { name: "RED LIGHT / GREEN LIGHT", level: 1 }),
+  ).toBeVisible()
+  await expect(page.getByText("Live", { exact: true })).toBeVisible() // the in-page simulator
+}
+
+/** The synthetic channel calibrates on an empty room first; a round can start afterwards. */
+async function waitUntilCalibrated(page: Page) {
+  await expect(page.getByTestId("csi-calibrating")).toBeHidden({ timeout: 10_000 })
+  await expect(page.getByRole("button", { name: "Start round" })).toBeEnabled()
+}
+
+test("is static: no request leaves the page and no WebSocket is opened", async ({ page }) => {
+  const origin = "http://localhost:4173"
+  const requests: string[] = []
+  const sockets: string[] = []
+  page.on("request", (request) => requests.push(request.url()))
+  page.on("websocket", (socket) => sockets.push(socket.url()))
+
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  await setTimings(page)
+  await page.getByRole("button", { name: "Start round" }).click()
+  await expect(page.getByTestId("green-light")).toHaveClass(/bg-green-500/)
+  await page.getByRole("button", { name: "Stop" }).click()
+  await expect(page.getByText("Stopped by host", { exact: true })).toBeVisible()
+  await expect(page.getByTestId("field-canvas")).toBeVisible() // lazy 3D chunk loaded too
+  await expect(page.getByTestId("csi-waterfall")).toBeVisible()
+
+  const foreign = requests.filter((url) => !url.startsWith(origin) && !url.startsWith("data:"))
+  expect(foreign).toEqual([])
+  expect(requests.filter((url) => /\/(api|ws)\//.test(new URL(url).pathname))).toEqual([])
+  expect(sockets).toEqual([])
+})
+
+test("explains that this is a simulation", async ({ page }) => {
+  await openLanding(page)
+  await expect(page.getByRole("note")).toContainText("This is a simulation")
+  await expect(page.getByRole("note")).toContainText("no real Wi-Fi measurement")
+  await expect(page.getByTestId("csi-card")).toContainText("synthetic model — not measured data")
+  await expect(page.getByRole("link", { name: "Source code" })).toHaveAttribute(
+    "href",
+    "https://github.com/stealbe/red-green-light",
+  )
+})
+
+test("is Ukrainian by default, switchable, and remembers the choice", async ({ page }) => {
+  // Forget the English default of beforeEach, but only on the first load: a reload must keep
+  // whatever the visitor picked.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("fresh")) return
+    sessionStorage.setItem("fresh", "1")
+    localStorage.removeItem("rlgl.lang")
+  })
+  await page.goto("./")
+  await expect(page.getByRole("link", { name: "Спробувати симуляцію" })).toBeVisible()
+  await expect(page.getByRole("note")).toContainText("Це симуляція")
+  await expect(page.getByTestId("csi-card")).toContainText("синтетична модель")
+  await expect(page.locator("html")).toHaveAttribute("lang", "uk")
+
+  await page.getByRole("button", { name: "EN", exact: true }).click()
+  await expect(page.getByRole("link", { name: "Try the simulation" })).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await page.reload()
+  await expect(page.getByRole("link", { name: "Try the simulation" })).toBeVisible()
+})
+
+test("the radio channel is calibrated on an empty room before a round can start", async ({
+  page,
+}) => {
+  await openLanding(page)
+  await expect(page.getByTestId("csi-calibrating")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Start round" })).toBeDisabled()
+  await expect(page.getByText("Source: mock · calibrating")).toBeVisible()
+  await waitUntilCalibrated(page)
+  await expect(page.getByText("Source: mock · ready")).toBeVisible()
+  await expect(page.getByTestId("csi-card")).toContainText("Baseline captured")
+})
+
+test("holding the button makes the channel say MOVE; letting go brings STILL back", async ({
+  page,
+}) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  const decision = page.getByTestId("csi-decision")
+  await expect(decision).toHaveText("STILL")
+
+  await page.getByRole("button", { name: "Hold to move" }).hover()
+  await page.mouse.down()
+  await expect(decision).toHaveText("MOVE")
+  await page.mouse.up()
+  await expect(decision).toHaveText("STILL", { timeout: 4000 })
+})
+
+test("strong interference raises a false alarm and moderate interference gives UNKNOWN", async ({
+  page,
+}) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  const decision = page.getByTestId("csi-decision")
+  const slider = page.locator("#csi-interference")
+
+  await slider.fill("1")
+  await expect(page.getByTestId("csi-interference-label")).toHaveText("moderate")
+  await expect(decision).toHaveText("UNKNOWN")
+  await slider.fill("2")
+  await expect(decision).toHaveText("MOVE") // nobody moved: this is a false alarm
+  await slider.fill("0")
+  await expect(decision).toHaveText("STILL", { timeout: 4000 })
+})
+
+test("holding the button through RED is a violation; staying still is not", async ({ page }) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  await setTimings(page)
+
+  // calm: never press anything, stop the round while it is still alive
+  await page.getByRole("button", { name: "Start round" }).click()
+  await expect(page.getByTestId("red-light")).toHaveClass(/bg-red-500/)
+  await page.getByRole("button", { name: "Stop" }).click()
+  await expect(page.getByText("Stopped by host", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Reset" }).click()
+
+  // moving: hold the button from the start, straight into RED
+  await page.getByRole("button", { name: "Start round" }).click()
+  await page.getByRole("button", { name: "Hold to move" }).hover()
+  await page.mouse.down()
+  await expect(page.getByText("Violation on RED", { exact: true })).toBeVisible({ timeout: 10_000 })
+  await page.mouse.up()
+})
+
+test("the Space key moves the player", async ({ page }) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  await setTimings(page)
+  await page.getByRole("button", { name: "Start round" }).click()
+  await page.keyboard.down("Space")
+  await expect(page.getByText("Violation on RED", { exact: true })).toBeVisible({ timeout: 10_000 })
+  await page.keyboard.up("Space")
+})
+
+test("mode B: the host confirms the finish during GREEN", async ({ page }) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  await setTimings(page, { green: 6 })
+  await page.getByRole("button", { name: "Start round" }).click()
+  await expect(page.getByTestId("green-light")).toHaveClass(/bg-green-500/)
+  await page.getByRole("button", { name: "Confirm finish" }).click()
+  await expect(page.getByText("Winner — player 1")).toBeVisible()
+})
+
+test("mode A: running along the field into the finish zone wins; the controller shows it", async ({
+  page,
+}) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  await page.getByLabel("Game mode").selectOption("A")
+  await expect(page.getByLabel("Players")).toHaveValue("2")
+  await setTimings(page, { green: 30 })
+  await page.getByRole("button", { name: "Start round" }).click()
+  await expect(page.getByTestId("green-light")).toHaveClass(/bg-green-500/)
+
+  // the player really moves: the position readout grows while the button is held
+  await page.getByRole("button", { name: "Hold to move player 1" }).hover()
+  await page.mouse.down()
+  await expect(page.getByText(/Position: [1-9]\.\d m of 8 m/).first()).toBeVisible({
+    timeout: 10_000,
+  })
+  await expect(page.getByText("Winner — player 1")).toBeVisible({ timeout: 15_000 })
+  await page.mouse.up()
+  await expect(page.getByTestId("device-matrix")).toContainText("WINNER 1")
+  await expect(page.getByTestId("device-speaker")).toContainText("finish fanfare")
+  await expect(page.getByText(/Position: 7\.\d m of 8 m/).first()).toBeVisible()
+})
+
+test("scripted replay plays the shipped scenario with positions", async ({ page }) => {
+  await openLanding(page)
+  await page.getByLabel("Source", { exact: true }).selectOption("replay")
+  await page.getByLabel("Replay dataset").selectOption("a-walk-to-finish")
+  await page.getByRole("button", { name: "Apply recommended config" }).click()
+  await page.getByRole("button", { name: "Start round" }).click()
+  await expect(page.getByTestId("field-note")).toContainText("Positions come from the source")
+  await expect(page.getByTestId("csi-no-source")).toBeVisible() // ready-made observations: no channel
+  await expect(page.getByText("Winner — player 2")).toBeVisible({ timeout: 20_000 })
+})
+
+test("link loss on the virtual controller shows the safe state and recovers", async ({ page }) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  await page.getByLabel("Game mode").selectOption("A")
+  await setTimings(page, { green: 6 })
+  await page.getByRole("button", { name: "Start round" }).click()
+  await expect(page.getByTestId("device-green")).toHaveClass(/bg-green-500/)
+  await page.getByRole("button", { name: "Simulate link loss" }).click()
+  await expect(page.getByText("Safe indication active: LINK_DOWN")).toBeVisible()
+  await expect(page.getByTestId("device-green")).toHaveClass(/bg-green-950/)
+  await page.getByRole("button", { name: "Restore link" }).click()
+  await expect(page.getByTestId("device-green")).toHaveClass(/bg-green-500/)
+})
+
+test("the controls sit next to the 3D view, not far below it", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 1000 })
+  await openLanding(page)
+  const field = await page.getByTestId("field-canvas").boundingBox()
+  const start = await page.getByRole("button", { name: "Start round" }).boundingBox()
+  const hold = await page.getByRole("button", { name: "Hold to move" }).boundingBox()
+  expect(field && start && hold).toBeTruthy()
+  // Start round is beside the picture (to its right) and the move button is right under it.
+  expect(start!.x).toBeGreaterThan(field!.x + field!.width - 10)
+  expect(Math.abs(start!.y - field!.y)).toBeLessThan(700)
+  expect(hold!.y - (field!.y + field!.height)).toBeLessThan(120)
+})

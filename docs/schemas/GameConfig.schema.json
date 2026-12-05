@@ -1,0 +1,115 @@
+{
+  "$defs": {
+    "GameMode": {
+      "enum": [
+        "A",
+        "B"
+      ],
+      "title": "GameMode",
+      "type": "string"
+    },
+    "SourceMode": {
+      "enum": [
+        "mock",
+        "simulation",
+        "replay",
+        "physical"
+      ],
+      "title": "SourceMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "gameMode": {
+      "$ref": "#/$defs/GameMode",
+      "default": "B"
+    },
+    "playerCount": {
+      "default": 1,
+      "maximum": 4,
+      "minimum": 1,
+      "title": "Playercount",
+      "type": "integer"
+    },
+    "sourceMode": {
+      "$ref": "#/$defs/SourceMode",
+      "default": "mock"
+    },
+    "countdownMs": {
+      "default": 3000,
+      "minimum": 0,
+      "title": "Countdownms",
+      "type": "integer"
+    },
+    "greenMinMs": {
+      "default": 3000,
+      "exclusiveMinimum": 0,
+      "title": "Greenminms",
+      "type": "integer"
+    },
+    "greenMaxMs": {
+      "default": 7000,
+      "exclusiveMinimum": 0,
+      "title": "Greenmaxms",
+      "type": "integer"
+    },
+    "redMinMs": {
+      "default": 2000,
+      "exclusiveMinimum": 0,
+      "title": "Redminms",
+      "type": "integer"
+    },
+    "redMaxMs": {
+      "default": 5000,
+      "exclusiveMinimum": 0,
+      "title": "Redmaxms",
+      "type": "integer"
+    },
+    "redGraceMs": {
+      "default": 500,
+      "minimum": 0,
+      "title": "Redgracems",
+      "type": "integer"
+    },
+    "roundTimeoutMs": {
+      "default": 60000,
+      "exclusiveMinimum": 0,
+      "title": "Roundtimeoutms",
+      "type": "integer"
+    },
+    "observationMaxAgeMs": {
+      "default": 1000,
+      "exclusiveMinimum": 0,
+      "title": "Observationmaxagems",
+      "type": "integer"
+    },
+    "unknownAbortMs": {
+      "default": 5000,
+      "exclusiveMinimum": 0,
+      "title": "Unknownabortms",
+      "type": "integer"
+    },
+    "finishZoneId": {
+      "default": "finish",
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Finishzoneid",
+      "type": "string"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seed"
+    }
+  },
+  "title": "GameConfig",
+  "type": "object"
+}

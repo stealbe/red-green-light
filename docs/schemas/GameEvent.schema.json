@@ -1,0 +1,1798 @@
+{
+  "$defs": {
+    "DetectionResultEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "detection.result",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/MotionObservation"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "DetectionResultEvent",
+      "type": "object"
+    },
+    "DeviceDisplay": {
+      "additionalProperties": false,
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/LightState"
+        },
+        "phase": {
+          "$ref": "#/$defs/GamePhase"
+        },
+        "remainingMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remainingms"
+        },
+        "soundCue": {
+          "$ref": "#/$defs/SoundCue",
+          "default": "none"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "winnerId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Winnerid"
+        }
+      },
+      "required": [
+        "light",
+        "phase"
+      ],
+      "title": "DeviceDisplay",
+      "type": "object"
+    },
+    "DeviceStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "connected": {
+          "title": "Connected",
+          "type": "boolean"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeviceDisplay"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "errorCode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Errorcode"
+        }
+      },
+      "required": [
+        "connected"
+      ],
+      "title": "DeviceStatus",
+      "type": "object"
+    },
+    "DeviceUpdatedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "device.updated",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/DeviceStatus"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "DeviceUpdatedEvent",
+      "type": "object"
+    },
+    "GameConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "gameMode": {
+          "$ref": "#/$defs/GameMode",
+          "default": "B"
+        },
+        "playerCount": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Playercount",
+          "type": "integer"
+        },
+        "sourceMode": {
+          "$ref": "#/$defs/SourceMode",
+          "default": "mock"
+        },
+        "countdownMs": {
+          "default": 3000,
+          "minimum": 0,
+          "title": "Countdownms",
+          "type": "integer"
+        },
+        "greenMinMs": {
+          "default": 3000,
+          "exclusiveMinimum": 0,
+          "title": "Greenminms",
+          "type": "integer"
+        },
+        "greenMaxMs": {
+          "default": 7000,
+          "exclusiveMinimum": 0,
+          "title": "Greenmaxms",
+          "type": "integer"
+        },
+        "redMinMs": {
+          "default": 2000,
+          "exclusiveMinimum": 0,
+          "title": "Redminms",
+          "type": "integer"
+        },
+        "redMaxMs": {
+          "default": 5000,
+          "exclusiveMinimum": 0,
+          "title": "Redmaxms",
+          "type": "integer"
+        },
+        "redGraceMs": {
+          "default": 500,
+          "minimum": 0,
+          "title": "Redgracems",
+          "type": "integer"
+        },
+        "roundTimeoutMs": {
+          "default": 60000,
+          "exclusiveMinimum": 0,
+          "title": "Roundtimeoutms",
+          "type": "integer"
+        },
+        "observationMaxAgeMs": {
+          "default": 1000,
+          "exclusiveMinimum": 0,
+          "title": "Observationmaxagems",
+          "type": "integer"
+        },
+        "unknownAbortMs": {
+          "default": 5000,
+          "exclusiveMinimum": 0,
+          "title": "Unknownabortms",
+          "type": "integer"
+        },
+        "finishZoneId": {
+          "default": "finish",
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Finishzoneid",
+          "type": "string"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        }
+      },
+      "title": "GameConfig",
+      "type": "object"
+    },
+    "GameFinishedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "game.finished",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/RoundResult"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "GameFinishedEvent",
+      "type": "object"
+    },
+    "GameMode": {
+      "enum": [
+        "A",
+        "B"
+      ],
+      "title": "GameMode",
+      "type": "string"
+    },
+    "GamePhase": {
+      "enum": [
+        "idle",
+        "countdown",
+        "green",
+        "red_grace",
+        "red",
+        "finished"
+      ],
+      "title": "GamePhase",
+      "type": "string"
+    },
+    "GameSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "revision": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "phase": {
+          "$ref": "#/$defs/GamePhase",
+          "default": "idle"
+        },
+        "gameMode": {
+          "$ref": "#/$defs/GameMode",
+          "default": "B"
+        },
+        "sourceMode": {
+          "$ref": "#/$defs/SourceMode",
+          "default": "mock"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "phaseEndsAtSessionMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phaseendsatsessionms"
+        },
+        "roundEndsAtSessionMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Roundendsatsessionms"
+        },
+        "players": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PlayerState"
+          },
+          "title": "Players",
+          "type": "array"
+        },
+        "zoneMotion": {
+          "$ref": "#/$defs/MotionState",
+          "default": "unknown"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoundResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lastEventSequence": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Lasteventsequence",
+          "type": "integer"
+        }
+      },
+      "title": "GameSnapshot",
+      "type": "object"
+    },
+    "GameStartedData": {
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Sessionid",
+          "type": "string"
+        },
+        "config": {
+          "$ref": "#/$defs/GameConfig"
+        }
+      },
+      "required": [
+        "sessionId",
+        "config"
+      ],
+      "title": "GameStartedData",
+      "type": "object"
+    },
+    "GameStartedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "game.started",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/GameStartedData"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "GameStartedEvent",
+      "type": "object"
+    },
+    "GameStateEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "game.state",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/GameSnapshot"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "GameStateEvent",
+      "type": "object"
+    },
+    "GameViolationEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "game.violation",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/ViolationData"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "GameViolationEvent",
+      "type": "object"
+    },
+    "HeartbeatData": {
+      "additionalProperties": false,
+      "properties": {
+        "serverTimeMs": {
+          "minimum": 0,
+          "title": "Servertimems",
+          "type": "integer"
+        },
+        "latestSequence": {
+          "minimum": 0,
+          "title": "Latestsequence",
+          "type": "integer"
+        },
+        "health": {
+          "enum": [
+            "ok",
+            "degraded",
+            "error"
+          ],
+          "title": "Health",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serverTimeMs",
+        "latestSequence",
+        "health"
+      ],
+      "title": "HeartbeatData",
+      "type": "object"
+    },
+    "LightState": {
+      "enum": [
+        "off",
+        "green",
+        "red"
+      ],
+      "title": "LightState",
+      "type": "string"
+    },
+    "MotionObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "observationId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Observationid",
+          "type": "string"
+        },
+        "sessionId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Sessionid",
+          "type": "string"
+        },
+        "sourceId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Sourceid",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "minimum": 0,
+          "title": "Sessiontimems",
+          "type": "integer"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "scope": {
+          "$ref": "#/$defs/ObservationScope"
+        },
+        "trackId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trackid"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionState"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "quality": {
+          "$ref": "#/$defs/ObservationQuality"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position2D"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zoneId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zoneid"
+        }
+      },
+      "required": [
+        "observationId",
+        "sessionId",
+        "sourceId",
+        "sequence",
+        "sessionTimeMs",
+        "timestampMs",
+        "scope",
+        "motion",
+        "quality"
+      ],
+      "title": "MotionObservation",
+      "type": "object"
+    },
+    "MotionState": {
+      "enum": [
+        "move",
+        "still",
+        "unknown"
+      ],
+      "title": "MotionState",
+      "type": "string"
+    },
+    "ObservationQuality": {
+      "enum": [
+        "valid",
+        "uncertain",
+        "unavailable"
+      ],
+      "title": "ObservationQuality",
+      "type": "string"
+    },
+    "ObservationScope": {
+      "enum": [
+        "zone",
+        "person"
+      ],
+      "title": "ObservationScope",
+      "type": "string"
+    },
+    "PlayerState": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "trackId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trackid"
+        },
+        "status": {
+          "$ref": "#/$defs/PlayerStatus",
+          "default": "active"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionState",
+          "default": "unknown"
+        },
+        "quality": {
+          "$ref": "#/$defs/ObservationQuality",
+          "default": "unavailable"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position2D"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zoneId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zoneid"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "PlayerState",
+      "type": "object"
+    },
+    "PlayerStatus": {
+      "enum": [
+        "active",
+        "eliminated",
+        "finished"
+      ],
+      "title": "PlayerStatus",
+      "type": "string"
+    },
+    "PlayerUpdatedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "player.updated",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/PlayerState"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "PlayerUpdatedEvent",
+      "type": "object"
+    },
+    "Position2D": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Position2D",
+      "type": "object"
+    },
+    "RoundEndReason": {
+      "enum": [
+        "winner",
+        "violation",
+        "all_eliminated",
+        "timeout",
+        "stopped",
+        "source_unavailable"
+      ],
+      "title": "RoundEndReason",
+      "type": "string"
+    },
+    "RoundResult": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/RoundEndReason"
+        },
+        "winnerId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Winnerid"
+        },
+        "finishedAtSessionMs": {
+          "minimum": 0,
+          "title": "Finishedatsessionms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "finishedAtSessionMs"
+      ],
+      "title": "RoundResult",
+      "type": "object"
+    },
+    "SnapshotData": {
+      "additionalProperties": false,
+      "properties": {
+        "game": {
+          "$ref": "#/$defs/GameSnapshot"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStatusPayload"
+        }
+      },
+      "required": [
+        "game",
+        "source"
+      ],
+      "title": "SnapshotData",
+      "type": "object"
+    },
+    "SoundCue": {
+      "enum": [
+        "none",
+        "green",
+        "red",
+        "violation",
+        "finish"
+      ],
+      "title": "SoundCue",
+      "type": "string"
+    },
+    "SourceCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "rawCsi": {
+          "default": false,
+          "title": "Rawcsi",
+          "type": "boolean"
+        },
+        "zoneMotion": {
+          "default": false,
+          "title": "Zonemotion",
+          "type": "boolean"
+        },
+        "personMotion": {
+          "default": false,
+          "title": "Personmotion",
+          "type": "boolean"
+        },
+        "tracking": {
+          "default": false,
+          "title": "Tracking",
+          "type": "boolean"
+        },
+        "position": {
+          "default": false,
+          "title": "Position",
+          "type": "boolean"
+        }
+      },
+      "title": "SourceCapabilities",
+      "type": "object"
+    },
+    "SourceMode": {
+      "enum": [
+        "mock",
+        "simulation",
+        "replay",
+        "physical"
+      ],
+      "title": "SourceMode",
+      "type": "string"
+    },
+    "SourceStatus": {
+      "enum": [
+        "unconfigured",
+        "loading",
+        "calibrating",
+        "ready",
+        "error"
+      ],
+      "title": "SourceStatus",
+      "type": "string"
+    },
+    "SourceStatusPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/SourceMode"
+        },
+        "sourceId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sourceid"
+        },
+        "state": {
+          "$ref": "#/$defs/SourceStatus"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/SourceCapabilities"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        }
+      },
+      "required": [
+        "mode",
+        "state"
+      ],
+      "title": "SourceStatusPayload",
+      "type": "object"
+    },
+    "SourceUpdatedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "source.updated",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/SourceStatusPayload"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "SourceUpdatedEvent",
+      "type": "object"
+    },
+    "SystemErrorData": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "recoverable": {
+          "title": "Recoverable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "recoverable"
+      ],
+      "title": "SystemErrorData",
+      "type": "object"
+    },
+    "SystemErrorEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "system.error",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/SystemErrorData"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "SystemErrorEvent",
+      "type": "object"
+    },
+    "SystemHeartbeatEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "system.heartbeat",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/HeartbeatData"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "SystemHeartbeatEvent",
+      "type": "object"
+    },
+    "SystemSnapshotEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "system.snapshot",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/SnapshotData"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "SystemSnapshotEvent",
+      "type": "object"
+    },
+    "TrackState": {
+      "additionalProperties": false,
+      "properties": {
+        "trackId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Trackid",
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position2D"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zoneId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zoneid"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionState"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "quality": {
+          "$ref": "#/$defs/ObservationQuality"
+        }
+      },
+      "required": [
+        "trackId",
+        "motion",
+        "quality"
+      ],
+      "title": "TrackState",
+      "type": "object"
+    },
+    "TrackingEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "timestampMs": {
+          "minimum": 0,
+          "title": "Timestampms",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessiontimems"
+        },
+        "type": {
+          "const": "tracking.frame",
+          "title": "Type",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/TrackingFrame"
+        }
+      },
+      "required": [
+        "sequence",
+        "timestampMs",
+        "type",
+        "data"
+      ],
+      "title": "TrackingEvent",
+      "type": "object"
+    },
+    "TrackingFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sessionId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Sessionid",
+          "type": "string"
+        },
+        "sourceId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Sourceid",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sessionTimeMs": {
+          "minimum": 0,
+          "title": "Sessiontimems",
+          "type": "integer"
+        },
+        "tracks": {
+          "items": {
+            "$ref": "#/$defs/TrackState"
+          },
+          "title": "Tracks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sessionId",
+        "sourceId",
+        "sequence",
+        "sessionTimeMs",
+        "tracks"
+      ],
+      "title": "TrackingFrame",
+      "type": "object"
+    },
+    "ViolationData": {
+      "additionalProperties": false,
+      "properties": {
+        "playerId": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Playerid"
+        },
+        "phase": {
+          "const": "red",
+          "default": "red",
+          "title": "Phase",
+          "type": "string"
+        },
+        "observationId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Observationid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observationId"
+      ],
+      "title": "ViolationData",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "detection.result": "#/$defs/DetectionResultEvent",
+      "device.updated": "#/$defs/DeviceUpdatedEvent",
+      "game.finished": "#/$defs/GameFinishedEvent",
+      "game.started": "#/$defs/GameStartedEvent",
+      "game.state": "#/$defs/GameStateEvent",
+      "game.violation": "#/$defs/GameViolationEvent",
+      "player.updated": "#/$defs/PlayerUpdatedEvent",
+      "source.updated": "#/$defs/SourceUpdatedEvent",
+      "system.error": "#/$defs/SystemErrorEvent",
+      "system.heartbeat": "#/$defs/SystemHeartbeatEvent",
+      "system.snapshot": "#/$defs/SystemSnapshotEvent",
+      "tracking.frame": "#/$defs/TrackingEvent"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SystemSnapshotEvent"
+    },
+    {
+      "$ref": "#/$defs/GameStateEvent"
+    },
+    {
+      "$ref": "#/$defs/GameStartedEvent"
+    },
+    {
+      "$ref": "#/$defs/GameFinishedEvent"
+    },
+    {
+      "$ref": "#/$defs/GameViolationEvent"
+    },
+    {
+      "$ref": "#/$defs/PlayerUpdatedEvent"
+    },
+    {
+      "$ref": "#/$defs/DetectionResultEvent"
+    },
+    {
+      "$ref": "#/$defs/TrackingEvent"
+    },
+    {
+      "$ref": "#/$defs/SourceUpdatedEvent"
+    },
+    {
+      "$ref": "#/$defs/DeviceUpdatedEvent"
+    },
+    {
+      "$ref": "#/$defs/SystemErrorEvent"
+    },
+    {
+      "$ref": "#/$defs/SystemHeartbeatEvent"
+    }
+  ]
+}

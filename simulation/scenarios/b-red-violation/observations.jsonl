@@ -1,0 +1,11 @@
+{"tMs":0,"scope":"zone","motion":"still","quality":"valid","confidence":0.9}
+{"tMs":500,"scope":"zone","motion":"still","quality":"valid","confidence":0.9}
+{"tMs":1000,"scope":"zone","motion":"still","quality":"valid","confidence":0.9}
+{"tMs":1500,"scope":"zone","motion":"move","quality":"valid","confidence":0.9}
+{"tMs":2000,"scope":"zone","motion":"move","quality":"valid","confidence":0.9}
+{"tMs":2500,"scope":"zone","motion":"still","quality":"valid","confidence":0.9}
+{"tMs":3000,"scope":"zone","motion":"still","quality":"valid","confidence":0.9}
+{"tMs":3200,"scope":"zone","motion":"move","quality":"valid","confidence":0.9}
+{"tMs":3500,"scope":"zone","motion":"still","quality":"valid","confidence":0.9}
+{"tMs":3800,"scope":"zone","motion":"still","quality":"valid","confidence":0.9}
+{"tMs":4000,"scope":"zone","motion":"move","quality":"valid","confidence":0.9}

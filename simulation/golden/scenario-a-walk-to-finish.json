@@ -1,0 +1,6182 @@
+{
+  "name": "scenario-a-walk-to-finish",
+  "description": "Replay of simulation/scenarios/a-walk-to-finish through the engine",
+  "clockStartMs": 100000,
+  "initialSessionId": "s-0",
+  "config": {
+    "gameMode": "A",
+    "playerCount": 2,
+    "sourceMode": "mock",
+    "countdownMs": 1000,
+    "greenMinMs": 2000,
+    "greenMaxMs": 2000,
+    "redMinMs": 1000,
+    "redMaxMs": 1000,
+    "redGraceMs": 500,
+    "roundTimeoutMs": 60000,
+    "observationMaxAgeMs": 1000,
+    "unknownAbortMs": 5000,
+    "finishZoneId": "finish",
+    "seed": 1
+  },
+  "steps": [
+    {
+      "step": {
+        "op": "start",
+        "roster": [
+          "1",
+          "2"
+        ],
+        "sessionId": "s-1"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "gameStarted",
+            "atMs": 0,
+            "sessionId": "s-1"
+          },
+          {
+            "type": "phaseChanged",
+            "atMs": 0,
+            "phase": "countdown",
+            "startedAtMs": 0,
+            "endsAtMs": 1000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 2,
+          "players": [
+            {
+              "id": "1",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "2",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "bind",
+        "playerId": "1",
+        "trackId": "track-a"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 0,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 3,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "2",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "bind",
+        "playerId": "2",
+        "trackId": "track-b"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 0,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 4,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 4,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-001",
+            "sessionId": "s-1",
+            "sequence": 1,
+            "sessionTimeMs": 0,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 0,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 5,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 5,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-002",
+            "sessionId": "s-1",
+            "sequence": 2,
+            "sessionTimeMs": 0,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 0,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 250,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-003",
+            "sessionId": "s-1",
+            "sequence": 3,
+            "sessionTimeMs": 250,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 250,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 250,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-004",
+            "sessionId": "s-1",
+            "sequence": 4,
+            "sessionTimeMs": 250,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 250,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 500,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-005",
+            "sessionId": "s-1",
+            "sequence": 5,
+            "sessionTimeMs": 500,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 500,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 500,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-006",
+            "sessionId": "s-1",
+            "sequence": 6,
+            "sessionTimeMs": 500,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 500,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 750,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-007",
+            "sessionId": "s-1",
+            "sequence": 7,
+            "sessionTimeMs": 750,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 750,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 750,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-008",
+            "sessionId": "s-1",
+            "sequence": 8,
+            "sessionTimeMs": 750,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 750,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "phaseChanged",
+            "atMs": 1000,
+            "phase": "green",
+            "startedAtMs": 1000,
+            "endsAtMs": 3000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 7,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-009",
+            "sessionId": "s-1",
+            "sequence": 9,
+            "sessionTimeMs": 1000,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 7,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 7,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-010",
+            "sessionId": "s-1",
+            "sequence": 10,
+            "sessionTimeMs": 1000,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 0.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 7,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 7,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.0
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-011",
+            "sessionId": "s-1",
+            "sequence": 11,
+            "sessionTimeMs": 1250,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 0.45
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 1250,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.45
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 8,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.45
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 8,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.45
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-012",
+            "sessionId": "s-1",
+            "sequence": 12,
+            "sessionTimeMs": 1250,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 0.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 1250,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 9,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.45
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 9,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.45
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-013",
+            "sessionId": "s-1",
+            "sequence": 13,
+            "sessionTimeMs": 1500,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 0.9
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 1500,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.9
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 10,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.9
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 10,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.9
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 0.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-014",
+            "sessionId": "s-1",
+            "sequence": 14,
+            "sessionTimeMs": 1500,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 1.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 1500,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 11,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.9
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 11,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 0.9
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-015",
+            "sessionId": "s-1",
+            "sequence": 15,
+            "sessionTimeMs": 1750,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 1.35
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 1750,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.35
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 12,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.35
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 12,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.35
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-016",
+            "sessionId": "s-1",
+            "sequence": 16,
+            "sessionTimeMs": 1750,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 1.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 1750,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 13,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.35
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 13,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.35
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-017",
+            "sessionId": "s-1",
+            "sequence": 17,
+            "sessionTimeMs": 2000,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 1.8
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2000,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.8
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 14,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.8
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 14,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.8
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 1.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-018",
+            "sessionId": "s-1",
+            "sequence": 18,
+            "sessionTimeMs": 2000,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 2.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2000,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2000,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 15,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.8
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 15,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 1.8
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-019",
+            "sessionId": "s-1",
+            "sequence": 19,
+            "sessionTimeMs": 2250,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 2.25
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2250,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.25
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 16,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.25
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 16,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.25
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-020",
+            "sessionId": "s-1",
+            "sequence": 20,
+            "sessionTimeMs": 2250,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 2.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2250,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2250,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 17,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.25
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 17,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.25
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-021",
+            "sessionId": "s-1",
+            "sequence": 21,
+            "sessionTimeMs": 2500,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 2.7
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2500,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.7
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 18,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.7
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 18,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.7
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 2.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-022",
+            "sessionId": "s-1",
+            "sequence": 22,
+            "sessionTimeMs": 2500,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 3.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2500,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 19,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.7
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 19,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 2.7
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-023",
+            "sessionId": "s-1",
+            "sequence": 23,
+            "sessionTimeMs": 2750,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.15
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2750,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.15
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 20,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.15
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 20,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.15
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-024",
+            "sessionId": "s-1",
+            "sequence": 24,
+            "sessionTimeMs": 2750,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 3.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 2750,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 2750,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 21,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.15
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "phaseChanged",
+            "atMs": 3000,
+            "phase": "red_grace",
+            "startedAtMs": 3000,
+            "endsAtMs": 3500
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3000,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 22,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.15
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-025",
+            "sessionId": "s-1",
+            "sequence": 25,
+            "sessionTimeMs": 3000,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.6
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 3000,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3000,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 23,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3000,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 23,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 3.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-026",
+            "sessionId": "s-1",
+            "sequence": 26,
+            "sessionTimeMs": 3000,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 3000,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3000,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 24,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3250,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 24,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-027",
+            "sessionId": "s-1",
+            "sequence": 27,
+            "sessionTimeMs": 3250,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.6
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 3250,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3250,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 25,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3250,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 25,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-028",
+            "sessionId": "s-1",
+            "sequence": 28,
+            "sessionTimeMs": 3250,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 3250,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3250,
+          "phase": "red_grace",
+          "phaseStartedAtMs": 3000,
+          "phaseEndsAtMs": 3500,
+          "roundEndsAtMs": 61000,
+          "revision": 26,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "phaseChanged",
+            "atMs": 3500,
+            "phase": "red",
+            "startedAtMs": 3500,
+            "endsAtMs": 4500
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3500,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-029",
+            "sessionId": "s-1",
+            "sequence": 29,
+            "sessionTimeMs": 3500,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.6
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3500,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3500,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-030",
+            "sessionId": "s-1",
+            "sequence": 30,
+            "sessionTimeMs": 3500,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3500,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3750,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-031",
+            "sessionId": "s-1",
+            "sequence": 31,
+            "sessionTimeMs": 3750,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.6
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3750,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3750,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-032",
+            "sessionId": "s-1",
+            "sequence": 32,
+            "sessionTimeMs": 3750,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3750,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4000,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-033",
+            "sessionId": "s-1",
+            "sequence": 33,
+            "sessionTimeMs": 4000,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.6
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4000,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4000,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-034",
+            "sessionId": "s-1",
+            "sequence": 34,
+            "sessionTimeMs": 4000,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4000,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4250,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-035",
+            "sessionId": "s-1",
+            "sequence": 35,
+            "sessionTimeMs": 4250,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.6
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4250,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4250,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-036",
+            "sessionId": "s-1",
+            "sequence": 36,
+            "sessionTimeMs": 4250,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4250,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 27,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "phaseChanged",
+            "atMs": 4500,
+            "phase": "green",
+            "startedAtMs": 4500,
+            "endsAtMs": 6500
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 28,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-037",
+            "sessionId": "s-1",
+            "sequence": 37,
+            "sessionTimeMs": 4500,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 3.6
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 28,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 28,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-038",
+            "sessionId": "s-1",
+            "sequence": 38,
+            "sessionTimeMs": 4500,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "still",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 28,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 28,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 3.6
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-039",
+            "sessionId": "s-1",
+            "sequence": 39,
+            "sessionTimeMs": 4750,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 4.05
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 4750,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.05
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 29,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.05
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 29,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.05
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "still",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-040",
+            "sessionId": "s-1",
+            "sequence": 40,
+            "sessionTimeMs": 4750,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 4.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 4750,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 30,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.05
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5000,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 30,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.05
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-041",
+            "sessionId": "s-1",
+            "sequence": 41,
+            "sessionTimeMs": 5000,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 4.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5000,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5000,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 31,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.5
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5000,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 31,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.5
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 4.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-042",
+            "sessionId": "s-1",
+            "sequence": 42,
+            "sessionTimeMs": 5000,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 5.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5000,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5000,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 32,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.5
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5250,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 32,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.5
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-043",
+            "sessionId": "s-1",
+            "sequence": 43,
+            "sessionTimeMs": 5250,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 4.95
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5250,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.95
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5250,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 33,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.95
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5250,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 33,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.95
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-044",
+            "sessionId": "s-1",
+            "sequence": 44,
+            "sessionTimeMs": 5250,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 5.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5250,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5250,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 34,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.95
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 34,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 4.95
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-045",
+            "sessionId": "s-1",
+            "sequence": 45,
+            "sessionTimeMs": 5500,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 5.4
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5500,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.4
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 35,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.4
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 35,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.4
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 5.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-046",
+            "sessionId": "s-1",
+            "sequence": 46,
+            "sessionTimeMs": 5500,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 6.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5500,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.0
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5500,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 36,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.4
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 36,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.4
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-047",
+            "sessionId": "s-1",
+            "sequence": 47,
+            "sessionTimeMs": 5750,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 5.85
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5750,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.85
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 37,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.85
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 37,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.85
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.0
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-048",
+            "sessionId": "s-1",
+            "sequence": 48,
+            "sessionTimeMs": 5750,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 4.5,
+              "y": 6.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 5750,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.5
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 5750,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 38,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.85
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 250
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 6000,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 38,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 5.85
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-049",
+            "sessionId": "s-1",
+            "sequence": 49,
+            "sessionTimeMs": 6000,
+            "scope": "person",
+            "trackId": "track-a",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "playfield",
+            "position": {
+              "x": 1.5,
+              "y": 6.3
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 6000,
+            "player": {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 6.3
+              }
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 6000,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 39,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 6.3
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 0
+      },
+      "expect": {
+        "error": null,
+        "events": [],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 6000,
+          "phase": "green",
+          "phaseStartedAtMs": 4500,
+          "phaseEndsAtMs": 6500,
+          "roundEndsAtMs": 61000,
+          "revision": 39,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 6.3
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 4.5,
+                "y": 6.5
+              }
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "replay-050",
+            "sessionId": "s-1",
+            "sequence": 50,
+            "sessionTimeMs": 6000,
+            "scope": "person",
+            "trackId": "track-b",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "finish",
+            "position": {
+              "x": 4.5,
+              "y": 7.0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 6000,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "finish",
+              "position": {
+                "x": 4.5,
+                "y": 7.0
+              }
+            }
+          },
+          {
+            "type": "playerUpdated",
+            "atMs": 6000,
+            "player": {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "finished",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "finish",
+              "position": {
+                "x": 4.5,
+                "y": 7.0
+              }
+            }
+          },
+          {
+            "type": "roundFinished",
+            "atMs": 6000,
+            "reason": "winner",
+            "winnerId": "2",
+            "finishedAtMs": 6000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 6000,
+          "phase": "finished",
+          "phaseStartedAtMs": 6000,
+          "phaseEndsAtMs": null,
+          "roundEndsAtMs": null,
+          "revision": 42,
+          "players": [
+            {
+              "id": "1",
+              "trackId": "track-a",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "playfield",
+              "position": {
+                "x": 1.5,
+                "y": 6.3
+              }
+            },
+            {
+              "id": "2",
+              "trackId": "track-b",
+              "status": "finished",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "finish",
+              "position": {
+                "x": 4.5,
+                "y": 7.0
+              }
+            }
+          ],
+          "result": {
+            "reason": "winner",
+            "winnerId": "2",
+            "finishedAtMs": 6000
+          }
+        }
+      }
+    }
+  ]
+}

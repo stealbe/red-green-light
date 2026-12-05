@@ -1,0 +1,50 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "commandId": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Commandid",
+      "type": "string"
+    },
+    "sequence": {
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "rejected",
+        "error"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "errorCode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Errorcode"
+    }
+  },
+  "required": [
+    "commandId",
+    "sequence",
+    "status"
+  ],
+  "title": "DeviceAck",
+  "type": "object"
+}

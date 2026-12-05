@@ -1,0 +1,157 @@
+import { create } from "zustand"
+import { ApiError } from "@/services/api"
+import { getBackend } from "@/services/backend"
+import type { ConnectionStatus } from "@/services/ws"
+import type {
+  DatasetInfo,
+  GameConfig,
+  GameMode,
+  GameSnapshot,
+  ServerEvent,
+  SourceMode,
+} from "@/types/contracts"
+import {
+  initialStreamState,
+  reduceEvent,
+  reduceRestSnapshot,
+  type ErrorInfo,
+  type StreamState,
+} from "./reducer"
+
+interface GameStore extends StreamState {
+  connection: ConnectionStatus
+  config: GameConfig | null
+  datasets: DatasetInfo[]
+  busy: boolean
+  commandError: ErrorInfo | null
+
+  setConnection(status: ConnectionStatus): void
+  /** Returns true when a sequence gap requires reconnecting. */
+  applyEvent(event: ServerEvent): boolean
+  loadConfig(): Promise<void>
+  loadDatasets(): Promise<void>
+  loadDevice(): Promise<void>
+  setLink(up: boolean): Promise<void>
+  start(): Promise<void>
+  stop(): Promise<void>
+  reset(): Promise<void>
+  finish(): Promise<void>
+  /** Save a partial config change (IDLE only; the server validates the result). */
+  saveConfig(change: Partial<GameConfig>): Promise<void>
+  setMode(mode: GameMode): Promise<void>
+  setPlayerCount(count: number): Promise<void>
+  /** Select a source: a mock scenario id or a replay dataset id. */
+  setSource(mode: SourceMode, id?: string): Promise<void>
+  applyRecommended(datasetId: string): Promise<void>
+  dismissError(): void
+}
+
+/** The API error code selects the translated text; the raw message is kept as a fallback. */
+function messageOf(error: unknown): ErrorInfo {
+  if (error instanceof ApiError) return { code: error.code, message: error.message }
+  return { code: "unknown", message: error instanceof Error ? error.message : "Unknown error" }
+}
+
+export const useGameStore = create<GameStore>((set, get) => {
+  /** Run a command; the host's controls stay authoritative only after the backend accepts it. */
+  async function command(run: () => Promise<GameSnapshot | void>): Promise<void> {
+    set({ busy: true, commandError: null })
+    try {
+      const snapshot = await run()
+      if (snapshot) {
+        set((state) => reduceRestSnapshot(state, snapshot, performance.now()))
+      }
+    } catch (error) {
+      set({ commandError: messageOf(error) })
+    } finally {
+      set({ busy: false })
+    }
+  }
+
+  async function updateConfig(change: Partial<GameConfig>): Promise<void> {
+    const current = get().config
+    if (!current) return
+    await command(async () => {
+      const next = { ...current, ...change }
+      if (next.gameMode === "A" && next.playerCount < 2) next.playerCount = 2
+      if (next.gameMode === "B" && next.playerCount > 1) next.playerCount = 1
+      set({ config: await getBackend().setConfig(next) })
+    })
+  }
+
+  return {
+    ...initialStreamState,
+    connection: "connecting",
+    config: null,
+    datasets: [],
+    busy: false,
+    commandError: null,
+
+    setConnection: (connection) => set({ connection }),
+
+    applyEvent(event) {
+      const { state, resync } = reduceEvent(get(), event, performance.now())
+      set(state)
+      return resync
+    },
+
+    async loadConfig() {
+      try {
+        set({ config: await getBackend().getConfig() })
+      } catch (error) {
+        set({ commandError: messageOf(error) })
+      }
+    },
+
+    async loadDevice() {
+      try {
+        set({ device: await getBackend().getDevice(), deviceReceivedAtMs: performance.now() })
+      } catch {
+        // No controller configured (404): the panel simply stays empty.
+      }
+    },
+
+    setLink: (up) =>
+      command(async () => {
+        set({
+          device: await getBackend().setVirtualLink(up),
+          deviceReceivedAtMs: performance.now(),
+        })
+      }),
+
+    async loadDatasets() {
+      try {
+        set({ datasets: await getBackend().getDatasets() })
+      } catch (error) {
+        set({ commandError: messageOf(error) })
+      }
+    },
+
+    start: () => command(() => getBackend().start()),
+    stop: () => command(() => getBackend().stop()),
+    reset: async () => {
+      await command(() => getBackend().reset())
+      await get().loadConfig()
+    },
+    finish: () => command(() => getBackend().finish()),
+    saveConfig: (change) => updateConfig(change),
+    setMode: (gameMode) => updateConfig({ gameMode }),
+    setPlayerCount: (playerCount) => updateConfig({ playerCount }),
+    setSource: async (mode, id) => {
+      await command(async () => {
+        const target = mode === "replay" ? { datasetId: id } : { scenarioId: id }
+        set({ source: await getBackend().selectSource(mode, target) })
+      })
+      await get().loadConfig() // the source mode is part of the effective config
+    },
+    applyRecommended: async (datasetId) => {
+      const dataset = get().datasets.find((d) => d.datasetId === datasetId)
+      if (!dataset) return
+      await updateConfig({
+        ...(dataset.recommendedConfig as Partial<GameConfig>),
+        gameMode: dataset.gameMode,
+      })
+    },
+    dismissError: () => set({ commandError: null, error: null }),
+  }
+})

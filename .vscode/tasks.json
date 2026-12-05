@@ -1,0 +1,33 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Project: Setup",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/setup.ps1",
+            "problemMatcher": []
+        },
+        {
+            "label": "Project: Start",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev.ps1",
+            "problemMatcher": []
+        },
+        {
+            "label": "Project: Format",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/format.ps1",
+            "problemMatcher": []
+        },
+        {
+            "label": "Project: Check",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/check.ps1",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}

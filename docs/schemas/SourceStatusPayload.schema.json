@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "SourceCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "rawCsi": {
+          "default": false,
+          "title": "Rawcsi",
+          "type": "boolean"
+        },
+        "zoneMotion": {
+          "default": false,
+          "title": "Zonemotion",
+          "type": "boolean"
+        },
+        "personMotion": {
+          "default": false,
+          "title": "Personmotion",
+          "type": "boolean"
+        },
+        "tracking": {
+          "default": false,
+          "title": "Tracking",
+          "type": "boolean"
+        },
+        "position": {
+          "default": false,
+          "title": "Position",
+          "type": "boolean"
+        }
+      },
+      "title": "SourceCapabilities",
+      "type": "object"
+    },
+    "SourceMode": {
+      "enum": [
+        "mock",
+        "simulation",
+        "replay",
+        "physical"
+      ],
+      "title": "SourceMode",
+      "type": "string"
+    },
+    "SourceStatus": {
+      "enum": [
+        "unconfigured",
+        "loading",
+        "calibrating",
+        "ready",
+        "error"
+      ],
+      "title": "SourceStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "$ref": "#/$defs/SourceMode"
+    },
+    "sourceId": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourceid"
+    },
+    "state": {
+      "$ref": "#/$defs/SourceStatus"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/SourceCapabilities"
+    },
+    "message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message"
+    }
+  },
+  "required": [
+    "mode",
+    "state"
+  ],
+  "title": "SourceStatusPayload",
+  "type": "object"
+}

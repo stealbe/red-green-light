@@ -1,0 +1,7 @@
+[wokwi]
+version = 1
+# Built by `pio run` in ../esp32
+firmware = '../esp32/.pio/build/esp32dev/firmware.bin'
+elf = '../esp32/.pio/build/esp32dev/firmware.elf'
+# Wokwi CLI exposes the serial port over RFC2217 (telnet) on this port; see README.md.
+rfc2217ServerPort = 4000

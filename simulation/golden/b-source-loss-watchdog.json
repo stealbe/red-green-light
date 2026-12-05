@@ -1,0 +1,165 @@
+{
+  "name": "b-source-loss-watchdog",
+  "description": "B: no decisive observation for unknownAbortMs aborts with source_unavailable",
+  "clockStartMs": 100000,
+  "initialSessionId": "s-0",
+  "config": {
+    "gameMode": "B",
+    "playerCount": 1,
+    "sourceMode": "mock",
+    "countdownMs": 1000,
+    "greenMinMs": 2000,
+    "greenMaxMs": 2000,
+    "redMinMs": 1000,
+    "redMaxMs": 1000,
+    "redGraceMs": 500,
+    "roundTimeoutMs": 60000,
+    "observationMaxAgeMs": 1000,
+    "unknownAbortMs": 3000,
+    "finishZoneId": "finish",
+    "seed": 1
+  },
+  "steps": [
+    {
+      "step": {
+        "op": "start",
+        "roster": null,
+        "sessionId": "s-1"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "gameStarted",
+            "atMs": 0,
+            "sessionId": "s-1"
+          },
+          {
+            "type": "phaseChanged",
+            "atMs": 0,
+            "phase": "countdown",
+            "startedAtMs": 0,
+            "endsAtMs": 1000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 2,
+          "players": [
+            {
+              "id": "1",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 3999
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "phaseChanged",
+            "atMs": 1000,
+            "phase": "green",
+            "startedAtMs": 1000,
+            "endsAtMs": 3000
+          },
+          {
+            "type": "phaseChanged",
+            "atMs": 3000,
+            "phase": "red_grace",
+            "startedAtMs": 3000,
+            "endsAtMs": 3500
+          },
+          {
+            "type": "phaseChanged",
+            "atMs": 3500,
+            "phase": "red",
+            "startedAtMs": 3500,
+            "endsAtMs": 4500
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 3999,
+          "phase": "red",
+          "phaseStartedAtMs": 3500,
+          "phaseEndsAtMs": 4500,
+          "roundEndsAtMs": 61000,
+          "revision": 5,
+          "players": [
+            {
+              "id": "1",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 1
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "roundFinished",
+            "atMs": 4000,
+            "reason": "source_unavailable",
+            "winnerId": null,
+            "finishedAtMs": 4000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 4000,
+          "phase": "finished",
+          "phaseStartedAtMs": 4000,
+          "phaseEndsAtMs": null,
+          "roundEndsAtMs": null,
+          "revision": 6,
+          "players": [
+            {
+              "id": "1",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": {
+            "reason": "source_unavailable",
+            "winnerId": null,
+            "finishedAtMs": 4000
+          }
+        }
+      }
+    }
+  ]
+}

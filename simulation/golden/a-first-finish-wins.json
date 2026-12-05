@@ -1,0 +1,440 @@
+{
+  "name": "a-first-finish-wins",
+  "description": "A: the first valid finish-zone entry in GREEN wins",
+  "clockStartMs": 100000,
+  "initialSessionId": "s-0",
+  "config": {
+    "gameMode": "A",
+    "playerCount": 3,
+    "sourceMode": "mock",
+    "countdownMs": 1000,
+    "greenMinMs": 2000,
+    "greenMaxMs": 2000,
+    "redMinMs": 1000,
+    "redMaxMs": 1000,
+    "redGraceMs": 500,
+    "roundTimeoutMs": 60000,
+    "observationMaxAgeMs": 1000,
+    "unknownAbortMs": 5000,
+    "finishZoneId": "finish",
+    "seed": 1
+  },
+  "steps": [
+    {
+      "step": {
+        "op": "start",
+        "roster": [
+          "p1",
+          "p2",
+          "p3"
+        ],
+        "sessionId": "s-1"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "gameStarted",
+            "atMs": 0,
+            "sessionId": "s-1"
+          },
+          {
+            "type": "phaseChanged",
+            "atMs": 0,
+            "phase": "countdown",
+            "startedAtMs": 0,
+            "endsAtMs": 1000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 2,
+          "players": [
+            {
+              "id": "p1",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p2",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p3",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "bind",
+        "playerId": "p1",
+        "trackId": "t1"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 0,
+            "player": {
+              "id": "p1",
+              "trackId": "t1",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 3,
+          "players": [
+            {
+              "id": "p1",
+              "trackId": "t1",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p2",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p3",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "bind",
+        "playerId": "p2",
+        "trackId": "t2"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 0,
+            "player": {
+              "id": "p2",
+              "trackId": "t2",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 4,
+          "players": [
+            {
+              "id": "p1",
+              "trackId": "t1",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p2",
+              "trackId": "t2",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p3",
+              "trackId": null,
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "bind",
+        "playerId": "p3",
+        "trackId": "t3"
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 0,
+            "player": {
+              "id": "p3",
+              "trackId": "t3",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 0,
+          "phase": "countdown",
+          "phaseStartedAtMs": 0,
+          "phaseEndsAtMs": 1000,
+          "roundEndsAtMs": null,
+          "revision": 5,
+          "players": [
+            {
+              "id": "p1",
+              "trackId": "t1",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p2",
+              "trackId": "t2",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p3",
+              "trackId": "t3",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 1500
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "phaseChanged",
+            "atMs": 1000,
+            "phase": "green",
+            "startedAtMs": 1000,
+            "endsAtMs": 3000
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1500,
+          "phase": "green",
+          "phaseStartedAtMs": 1000,
+          "phaseEndsAtMs": 3000,
+          "roundEndsAtMs": 61000,
+          "revision": 6,
+          "players": [
+            {
+              "id": "p1",
+              "trackId": "t1",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p2",
+              "trackId": "t2",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p3",
+              "trackId": "t3",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            }
+          ],
+          "result": null
+        }
+      }
+    },
+    {
+      "step": {
+        "op": "observe",
+        "observations": [
+          {
+            "observationId": "obs-001",
+            "sessionId": "s-1",
+            "sequence": 1,
+            "sessionTimeMs": 1500,
+            "scope": "person",
+            "trackId": "t3",
+            "motion": "move",
+            "quality": "valid",
+            "zoneId": "finish",
+            "position": null
+          }
+        ]
+      },
+      "expect": {
+        "error": null,
+        "events": [
+          {
+            "type": "playerUpdated",
+            "atMs": 1500,
+            "player": {
+              "id": "p3",
+              "trackId": "t3",
+              "status": "active",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "finish",
+              "position": null
+            }
+          },
+          {
+            "type": "playerUpdated",
+            "atMs": 1500,
+            "player": {
+              "id": "p3",
+              "trackId": "t3",
+              "status": "finished",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "finish",
+              "position": null
+            }
+          },
+          {
+            "type": "roundFinished",
+            "atMs": 1500,
+            "reason": "winner",
+            "winnerId": "p3",
+            "finishedAtMs": 1500
+          }
+        ],
+        "state": {
+          "sessionId": "s-1",
+          "sessionTimeMs": 1500,
+          "phase": "finished",
+          "phaseStartedAtMs": 1500,
+          "phaseEndsAtMs": null,
+          "roundEndsAtMs": null,
+          "revision": 9,
+          "players": [
+            {
+              "id": "p1",
+              "trackId": "t1",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p2",
+              "trackId": "t2",
+              "status": "active",
+              "motion": "unknown",
+              "quality": "unavailable",
+              "zoneId": null,
+              "position": null
+            },
+            {
+              "id": "p3",
+              "trackId": "t3",
+              "status": "finished",
+              "motion": "move",
+              "quality": "valid",
+              "zoneId": "finish",
+              "position": null
+            }
+          ],
+          "result": {
+            "reason": "winner",
+            "winnerId": "p3",
+            "finishedAtMs": 1500
+          }
+        }
+      }
+    }
+  ]
+}

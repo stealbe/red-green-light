@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "GroundTruthParticipant": {
+      "additionalProperties": false,
+      "properties": {
+        "truthId": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Truthid",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Position2D"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionState"
+        }
+      },
+      "required": [
+        "truthId",
+        "position",
+        "motion"
+      ],
+      "title": "GroundTruthParticipant",
+      "type": "object"
+    },
+    "MotionState": {
+      "enum": [
+        "move",
+        "still",
+        "unknown"
+      ],
+      "title": "MotionState",
+      "type": "string"
+    },
+    "Position2D": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Position2D",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "scenarioId": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Scenarioid",
+      "type": "string"
+    },
+    "sessionTimeMs": {
+      "minimum": 0,
+      "title": "Sessiontimems",
+      "type": "integer"
+    },
+    "participants": {
+      "items": {
+        "$ref": "#/$defs/GroundTruthParticipant"
+      },
+      "title": "Participants",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scenarioId",
+    "sessionTimeMs",
+    "participants"
+  ],
+  "title": "GroundTruthFrame",
+  "type": "object"
+}

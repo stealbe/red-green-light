@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "a-finish-win",
+  "description": "A, two players: the second player enters the finish zone during GREEN and wins.",
+  "gameMode": "A",
+  "durationMs": 3000,
+  "observationFile": "observations.jsonl",
+  "trackIds": [
+    "track-a",
+    "track-b"
+  ],
+  "provenance": {
+    "kind": "scripted",
+    "note": "Hand-written normalized observations, not CSI."
+  },
+  "recommendedConfig": {
+    "countdownMs": 1000,
+    "greenMinMs": 2000,
+    "greenMaxMs": 2000,
+    "redGraceMs": 500,
+    "redMinMs": 1000,
+    "redMaxMs": 1000,
+    "seed": 1,
+    "playerCount": 2
+  },
+  "expected": {
+    "reason": "winner",
+    "winnerId": "2"
+  }
+}
