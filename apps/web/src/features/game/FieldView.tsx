@@ -1,10 +1,11 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { useEffect, useRef, type MutableRefObject } from "react"
+import { memo, useEffect, useRef, type MutableRefObject } from "react"
 import { Vector3, type Group, type MeshBasicMaterial } from "three"
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import type { LabSummary, LinkSummary } from "@/csi/lab"
 import { ROOM } from "@/csi/room"
 import type { GameMode, GamePhase, MotionState, PlayerStatus } from "@/types/contracts"
+import { FrameWatch, PROFILES, SLOW_MS, type Quality } from "./quality"
 import { SCENE, toScene, type Placement } from "./scene"
 import { RadioWaves } from "./three/RadioWaves"
 import { RoomShell } from "./three/RoomShell"
@@ -52,6 +53,7 @@ const VIEWS: Record<ViewName, Vector3> = {
 function CameraRig({ viewRef }: { viewRef: MutableRefObject<ViewApi | null> }) {
   const camera = useThree((s) => s.camera)
   const dom = useThree((s) => s.gl.domElement)
+  const invalidate = useThree((s) => s.invalidate)
   const controls = useRef<OrbitControls | null>(null)
   const goal = useRef<Vector3 | null>(null)
 
@@ -70,6 +72,8 @@ function CameraRig({ viewRef }: { viewRef: MutableRefObject<ViewApi | null> }) {
       goal.current = null
     }
     c.addEventListener("start", release)
+    const redraw = () => invalidate() // the scene is drawn on demand: show the drag at once
+    c.addEventListener("change", redraw)
     controls.current = c
     viewRef.current = {
       snap: (view) => {
@@ -78,11 +82,12 @@ function CameraRig({ viewRef }: { viewRef: MutableRefObject<ViewApi | null> }) {
     }
     return () => {
       c.removeEventListener("start", release)
+      c.removeEventListener("change", redraw)
       c.dispose()
       controls.current = null
       viewRef.current = null
     }
-  }, [camera, dom, viewRef])
+  }, [camera, dom, invalidate, viewRef])
 
   useFrame(() => {
     const target = goal.current
@@ -156,47 +161,14 @@ function PlayerFigure({ placement }: { placement: Placement }) {
   )
 }
 
-export default function FieldView({
-  placements,
-  phase,
-  mode,
-  zoneState,
-  radio,
-  viewRef,
-  height = 460,
-}: {
-  placements: Placement[]
-  phase: GamePhase
-  mode: GameMode
-  /** Build B: what the zone detector currently says. */
-  zoneState: MotionState | LinkSummary["state"]
-  /** The synthetic radio channel (landing demo); null when the source has no CSI. */
-  radio: LabSummary | null
-  /** Filled with the camera controls so that buttons outside the canvas can change the view. */
-  viewRef: MutableRefObject<ViewApi | null>
-  height?: number
-}) {
+/** The play field on the floor: the field, the finish zone and the start line. Never changes. */
+const FieldMarkings = memo(function FieldMarkings() {
   const { widthM: w, lengthM: l, finishStartM } = SCENE
   const [cx, , cz] = toScene(w / 2, l / 2)
   const [, , startZ] = toScene(0, 0)
   const [, , finishZ] = toScene(0, (finishStartM + l) / 2)
-  const [lampX, , lampZ] = toScene(w / 2, ROOM.yMax - 0.5)
-
   return (
-    <Canvas
-      data-testid="field-canvas"
-      camera={{ fov: 52, near: 0.1, far: 80 }}
-      dpr={[1, 1.75]}
-      style={{ height, background: "#0b0b0d", borderRadius: 8 }}
-    >
-      <CameraRig viewRef={viewRef} />
-      <hemisphereLight args={["#c7d2fe", "#3a3242", 0.95]} />
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[3, 8, 4]} intensity={0.8} />
-
-      <RoomShell />
-
-      {/* the play field on the floor */}
+    <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, cz]}>
         <planeGeometry args={[w, l]} />
         <meshStandardMaterial color="#1f2937" />
@@ -209,24 +181,139 @@ export default function FieldView({
         <boxGeometry args={[w, 0.01, 0.08]} />
         <meshStandardMaterial color="#e4e4e7" />
       </mesh>
+    </group>
+  )
+})
 
-      <group position={[lampX, 0, lampZ]}>
-        <mesh position={[0, 0.7, 0]}>
-          <cylinderGeometry args={[0.05, 0.05, 1.4, 8]} />
-          <meshStandardMaterial color="#3f3f46" />
-        </mesh>
-        <mesh position={[0, 1.6, 0]}>
-          <sphereGeometry args={[0.35, 24, 24]} />
-          <meshStandardMaterial
-            color={lampColor(phase)}
-            emissive={lampColor(phase)}
-            emissiveIntensity={phase === "green" || phase.startsWith("red") ? 1.4 : 0}
-          />
-        </mesh>
-      </group>
+/** The traffic lamp behind the finish; only its colour changes, and only with the phase. */
+const TrafficLamp = memo(function TrafficLamp({ phase }: { phase: GamePhase }) {
+  const [lampX, , lampZ] = toScene(SCENE.widthM / 2, ROOM.yMax - 0.5)
+  return (
+    <group position={[lampX, 0, lampZ]}>
+      <mesh position={[0, 0.7, 0]}>
+        <cylinderGeometry args={[0.05, 0.05, 1.4, 8]} />
+        <meshStandardMaterial color="#3f3f46" />
+      </mesh>
+      <mesh position={[0, 1.6, 0]}>
+        <sphereGeometry args={[0.35, 20, 20]} />
+        <meshStandardMaterial
+          color={lampColor(phase)}
+          emissive={lampColor(phase)}
+          emissiveIntensity={phase === "green" || phase.startsWith("red") ? 1.4 : 0}
+        />
+      </mesh>
+    </group>
+  )
+})
+
+/**
+ * Drives the rendering. The scene is only redrawn on demand, at most `fps` times a second, and not
+ * at all while it is scrolled out of view or the tab is hidden: a continuous 60 fps WebGL loop is
+ * what makes a page hot and slow on a modest device. It also watches how fast frames really come
+ * out and asks for a cheaper quality (once) when the device cannot keep up.
+ */
+function FrameDriver({ fps, slowMs, onSlow }: { fps: number; slowMs: number; onSlow: () => void }) {
+  const invalidate = useThree((s) => s.invalidate)
+  const dom = useThree((s) => s.gl.domElement)
+  const watch = useRef(new FrameWatch(slowMs))
+  const slow = useRef(onSlow)
+
+  useEffect(() => {
+    slow.current = onSlow
+  }, [onSlow])
+
+  useEffect(() => {
+    watch.current = new FrameWatch(slowMs)
+  }, [slowMs])
+
+  useEffect(() => {
+    let visible = true
+    let raf = 0
+    let last = 0
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? true
+    })
+    observer.observe(dom)
+    const interval = 1000 / fps
+    const tick = (time: number) => {
+      raf = requestAnimationFrame(tick)
+      if (document.hidden || !visible || time - last < interval - 2) return
+      last = time
+      invalidate()
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [fps, invalidate, dom])
+
+  useFrame((_, delta) => {
+    if (watch.current.push(delta * 1000)) slow.current()
+  })
+  return null
+}
+
+export default function FieldView({
+  placements,
+  phase,
+  mode,
+  zoneState,
+  radio,
+  viewRef,
+  quality,
+  onSlow,
+  height = 460,
+}: {
+  placements: Placement[]
+  phase: GamePhase
+  mode: GameMode
+  /** Build B: what the zone detector currently says. */
+  zoneState: MotionState | LinkSummary["state"]
+  /** The synthetic radio channel (landing demo); null when the source has no CSI. */
+  radio: LabSummary | null
+  /** Filled with the camera controls so that buttons outside the canvas can change the view. */
+  viewRef: MutableRefObject<ViewApi | null>
+  quality: Exclude<Quality, "off">
+  /** Called once when the device cannot keep up at this quality. */
+  onSlow: () => void
+  height?: number
+}) {
+  const profile = PROFILES[quality]
+
+  return (
+    <Canvas
+      // Antialiasing cannot change after the context exists: a new quality is a new canvas.
+      key={quality}
+      data-testid="field-canvas"
+      frameloop="demand"
+      camera={{ fov: 52, near: 0.1, far: 80 }}
+      dpr={profile.dpr}
+      gl={{ antialias: profile.antialias, powerPreference: "default" }}
+      onCreated={({ gl }) => {
+        gl.localClippingEnabled = true // the radio waves are clipped by the room
+      }}
+      style={{ height, background: "#0b0b0d", borderRadius: 8 }}
+    >
+      <FrameDriver fps={profile.fps} slowMs={SLOW_MS[quality]} onSlow={onSlow} />
+      <CameraRig viewRef={viewRef} />
+      <hemisphereLight args={["#c7d2fe", "#3a3242", profile.richLighting ? 0.95 : 1.25]} />
+      <ambientLight intensity={profile.richLighting ? 0.4 : 0.55} />
+      <directionalLight position={[3, 8, 4]} intensity={0.8} />
+
+      <RoomShell lamp={profile.richLighting} />
+      <FieldMarkings />
+      <TrafficLamp phase={phase} />
 
       {mode === "B" && radio && <ZoneGlow state={zoneState} />}
-      {radio && <RadioWaves radio={radio} mode={mode} />}
+      {radio && (
+        <RadioWaves
+          radio={radio}
+          mode={mode}
+          pulses={profile.pulsesPerPath}
+          shell={profile.richLighting}
+        />
+      )}
 
       {placements.map((placement) => (
         <PlayerFigure key={placement.id} placement={placement} />

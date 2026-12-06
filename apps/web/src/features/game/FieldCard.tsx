@@ -8,12 +8,15 @@ import {
   type ReactNode,
 } from "react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { CsiLab } from "@/csi/lab"
 import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
 import type { ViewApi } from "./FieldView"
 import { HostBar } from "./HostBar"
+import { degradeAutomatically, setQuality, useQuality } from "./quality"
+import { QualityBar } from "./QualityBar"
 import { SCENE, placePlayers } from "./scene"
 import { ViewGizmo } from "./ViewGizmo"
 
@@ -61,6 +64,7 @@ export function FieldCard({
   hostBar?: boolean
 }) {
   const t = useT()
+  const { quality } = useQuality()
   const viewRef = useRef<ViewApi | null>(null)
   const game = useGameStore((s) => s.game)
   const finishZone = useGameStore((s) => s.config?.finishZoneId ?? "finish")
@@ -89,22 +93,40 @@ export function FieldCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="relative">
-          <WebGlBoundary message={t("field.unavailable")}>
-            <Suspense fallback={<p className="text-sm text-zinc-500">{t("field.loading")}</p>}>
-              <FieldView
-                placements={placements}
-                phase={phase}
-                mode={mode}
-                zoneState={zoneState}
-                radio={radio}
-                viewRef={viewRef}
-              />
-            </Suspense>
-          </WebGlBoundary>
-          <ViewGizmo viewRef={viewRef} />
+          {quality === "off" ? (
+            <div
+              data-testid="field-off"
+              className="flex h-[460px] flex-col items-center justify-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950 p-6 text-center"
+            >
+              <p className="text-sm font-medium text-zinc-200">{t("quality.offTitle")}</p>
+              <p className="max-w-md text-xs text-zinc-400">{t("quality.offText")}</p>
+              <Button type="button" size="sm" onClick={() => setQuality("lite")}>
+                {t("quality.enable")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <WebGlBoundary message={t("field.unavailable")}>
+                <Suspense fallback={<p className="text-sm text-zinc-500">{t("field.loading")}</p>}>
+                  <FieldView
+                    placements={placements}
+                    phase={phase}
+                    mode={mode}
+                    zoneState={zoneState}
+                    radio={radio}
+                    viewRef={viewRef}
+                    quality={quality}
+                    onSlow={degradeAutomatically}
+                  />
+                </Suspense>
+              </WebGlBoundary>
+              <ViewGizmo viewRef={viewRef} />
+            </>
+          )}
           {hostBar && <HostBar />}
           {overlay}
         </div>
+        <QualityBar />
         {radio && (
           <ul
             className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400"
