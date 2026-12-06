@@ -1,0 +1,59 @@
+{
+  "$defs": {
+    "CSIOrigin": {
+      "enum": [
+        "measured",
+        "synthetic"
+      ],
+      "title": "CSIOrigin",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "header",
+      "default": "header",
+      "title": "Type",
+      "type": "string"
+    },
+    "format": {
+      "const": "rlgl-csi-recording",
+      "default": "rlgl-csi-recording",
+      "title": "Format",
+      "type": "string"
+    },
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "origin": {
+      "$ref": "#/$defs/CSIOrigin"
+    },
+    "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "device": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "title": "Device",
+      "type": "object"
+    }
+  },
+  "required": [
+    "origin",
+    "createdAt"
+  ],
+  "title": "RecordingHeader",
+  "type": "object"
+}

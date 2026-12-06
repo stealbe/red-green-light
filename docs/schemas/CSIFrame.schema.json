@@ -1,0 +1,136 @@
+{
+  "$defs": {
+    "CSILayout": {
+      "description": "How ``iq`` is organised. New layouts are added here; unknown ones are never guessed.\n\n``lltf-20``: legacy long training field, 20 MHz: 64 subcarriers in the order\n0..+31, -32..-1 (Espressif ``wifi_csi_info_t`` for non-HT / HT20 packets).",
+      "enum": [
+        "lltf-20"
+      ],
+      "title": "CSILayout",
+      "type": "string"
+    },
+    "CSIOrigin": {
+      "enum": [
+        "measured",
+        "synthetic"
+      ],
+      "title": "CSIOrigin",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One channel measurement.\n\n``iq`` holds signed 8-bit pairs ``[imag0, real0, imag1, real1, ...]`` (the order ESP32 reports;\nsimulated sources quantise to the same format so the structures are identical).",
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "origin": {
+      "$ref": "#/$defs/CSIOrigin"
+    },
+    "sourceId": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Sourceid",
+      "type": "string"
+    },
+    "sequence": {
+      "maximum": 4294967295,
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "deviceTimestampUs": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Devicetimestampus"
+    },
+    "hostTimestampMs": {
+      "minimum": 0,
+      "title": "Hosttimestampms",
+      "type": "integer"
+    },
+    "senderMac": {
+      "title": "Sendermac",
+      "type": "string"
+    },
+    "channel": {
+      "maximum": 233,
+      "minimum": 1,
+      "title": "Channel",
+      "type": "integer"
+    },
+    "bandwidthMhz": {
+      "enum": [
+        20,
+        40,
+        80
+      ],
+      "title": "Bandwidthmhz",
+      "type": "integer"
+    },
+    "rssiDbm": {
+      "anyOf": [
+        {
+          "maximum": 0,
+          "minimum": -127,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rssidbm"
+    },
+    "noiseFloorDbm": {
+      "anyOf": [
+        {
+          "maximum": 0,
+          "minimum": -127,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Noisefloordbm"
+    },
+    "layout": {
+      "$ref": "#/$defs/CSILayout",
+      "default": "lltf-20"
+    },
+    "iq": {
+      "format": "base64url",
+      "title": "Iq",
+      "type": "string"
+    },
+    "firstWordInvalid": {
+      "default": false,
+      "title": "Firstwordinvalid",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "origin",
+    "sourceId",
+    "sequence",
+    "hostTimestampMs",
+    "senderMac",
+    "channel",
+    "bandwidthMhz",
+    "iq"
+  ],
+  "title": "CSIFrame",
+  "type": "object"
+}

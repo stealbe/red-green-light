@@ -11,6 +11,9 @@ CSI source and says nothing about physical compatibility or sensing accuracy.
 | `esp32/host/host_main.cpp` | Host harness for the core. |
 | `wokwi/` | `diagram.json` (ESP32 + 2 LEDs + buzzer) and `wokwi.toml`. |
 
+**CSI firmware** (the sensing side, ESP-IDF, two independent projects) lives in `esp32-csi/`; see its README and
+`docs/hardware/`. The controller below does not use CSI.
+
 ## Protocol (docs/hardware.md, docs/schemas)
 
 One JSON object per line, UTF-8, 115200 baud. Host sends `DeviceCommand` (`display.set` / `device.reset`),

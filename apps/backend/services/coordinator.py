@@ -108,7 +108,9 @@ class Coordinator:
             providers
             if providers is not None
             else default_registry(
-                scenarios_dir=settings.scenarios_dir, mock_interval_s=mock_interval_s
+                scenarios_dir=settings.scenarios_dir,
+                mock_interval_s=mock_interval_s,
+                csi_settings=settings,
             )
         )
         self.provider: SourceProvider | None = None

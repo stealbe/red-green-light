@@ -6,25 +6,21 @@ Status: proposed v1 wire format. RF-specific fields require agreement with the S
 
 Python uses snake_case internally; JSON uses camelCase via explicit Pydantic aliases. Enumerations are strings. Times are integer milliseconds. Durations are nonnegative; event timestamps are Unix UTC ms, while `sessionTimeMs` is elapsed time in the current session (including countdown). Source recordings can have their own capture clock; the adapter maps it to the session clock. Never compare unrelated clock domains directly. IDs are opaque strings. Confidence, where provided, is in [0,1] and is not a calibrated probability unless validated. Null means unavailable, not zero. Reject non-finite numbers. Wire schema version is `1`; incompatible changes require a new version. Use Pydantic for validation and export JSON Schema for shared contracts; frontend TypeScript types must match these schemas. OpenAPI describes REST; event schemas are exported separately. Keep Python the canonical contract source.
 
-## CSI boundary (provisional)
+## CSI boundary
 
 The adapter must expose samples together with enough metadata to interpret them. Do not assume all hardware has the same antenna layout, subcarrier indexing, phase calibration or sample frequency. Proposed batch representation: metadata JSON + binary NumPy arrays for offline datasets; raw CSI is not routinely streamed to the browser.
 
-| Field | Meaning |
-|---|---|
-| schemaVersion | 1 |
-| sourceId, streamId | adapter and link/stream identifiers |
-| sequence | monotonically increasing within stream |
-| captureTimestampMs | source timestamp, nullable if unavailable |
-| sessionTimeMs | mapped time, nullable before a session |
-| txId, rxId | stationary radio-node identifiers, if known |
-| centerFrequencyHz, bandwidthHz | frequency parameters, if known |
-| subcarrierIndices | ordered physical/logical indices |
-| shape, dtype, axisOrder | interpretation of the numeric tensor |
-| samples | complex values, represented as real/imaginary pairs for small JSON fixtures or a referenced binary array |
-| qualityFlags | missing packets, invalid samples, uncalibrated phase, etc. |
+**Implemented (replaces the earlier metadata-plus-opaque-payload proposal):** a single `CSIFrame`
+(`core/src/rlgl_core/contracts/csi.py`, schema `docs/schemas/CSIFrame.schema.json`) produced by every
+source: `origin` (`measured` / `synthetic`), `sourceId`, `sequence`, `deviceTimestampUs`,
+`hostTimestampMs`, `senderMac`, `channel`, `bandwidthMhz`, `rssiDbm`, `noiseFloorDbm`, `layout`,
+raw `iq` (int8 imag/real pairs, base64 in JSON) and `firstWordInvalid`. The wire format, providers,
+recordings and the detector are described in [csi.md](csi.md).
 
-Proposed canonical tensor axes `[rxAntenna, txStream, subcarrier]` for one frame; unknown antenna mapping must be declared, not fabricated. A batch prepends a frame axis only when shape is stable. Record actual sampling times rather than assuming a fixed rate. CSI format, normalization, phase handling, batch size and calibration protocol remain RF-owner decisions. The core port may initially accept a typed metadata envelope plus an opaque payload; no fake universal CSI parser is required.
+Still open (RF owner): phase handling and calibration, an antenna axis for multi-chain sources (a
+router has two receive chains per band) and layouts other than `lltf-20`; a new radio adds a
+`layout`, it does not bend an existing one. Record actual sampling times rather than assuming a
+fixed rate; raw CSI is not routinely streamed to the browser.
 
 ## Normalized observation (game input)
 

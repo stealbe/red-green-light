@@ -1,0 +1,5 @@
+CONFIG_ESP_WIFI_CSI_ENABLED=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+# The UART that carries the frames is also the console: keep it fast, and keep line endings untouched.
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=921600
