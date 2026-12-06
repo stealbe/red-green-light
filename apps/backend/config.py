@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     device_tcp_host: str = "127.0.0.1"
     device_tcp_port: int = 4000
     device_ttl_s: float = 15.0
+    # CSI source (off by default). serial/udp -> physical mode, simulated -> simulation mode.
+    # UDP listens on loopback unless you deliberately set CSI_UDP_HOST=0.0.0.0 for a LAN receiver.
+    csi_source: Literal["none", "serial", "udp", "simulated"] = "none"
+    csi_serial_port: str = ""
+    csi_serial_baud: int = 921_600
+    csi_udp_host: str = "127.0.0.1"
+    csi_udp_port: int = 5005
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

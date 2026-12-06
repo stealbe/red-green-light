@@ -3,12 +3,14 @@ from pathlib import Path
 
 from rlgl_core.contracts.api import ErrorResponse, GameSnapshot, SourceSelection, StartGameRequest
 from rlgl_core.contracts.config import GameConfig
+from rlgl_core.contracts.csi import CSIFrame
 from rlgl_core.contracts.ground_truth import GroundTruthFrame
 from rlgl_core.contracts.hardware import DeviceAck, DeviceCommand
 from rlgl_core.contracts.observations import MotionObservation
 from rlgl_core.contracts.sources import SourceStatusPayload
 from rlgl_core.contracts.tracking import TrackingFrame
 from rlgl_core.contracts.websocket import event_adapter
+from rlgl_core.csi.recording import RecordingHeader
 
 
 def main():
@@ -22,6 +24,8 @@ def main():
         SourceStatusPayload,
         ErrorResponse,
         MotionObservation,
+        CSIFrame,
+        RecordingHeader,
         TrackingFrame,
         GroundTruthFrame,
         DeviceCommand,

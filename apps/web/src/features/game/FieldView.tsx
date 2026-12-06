@@ -1,10 +1,12 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { useEffect, useMemo, useRef } from "react"
-import { Quaternion, Vector3, type Group, type MeshBasicMaterial } from "three"
-import { RADIO } from "@/csi/constants"
+import { useEffect, useRef } from "react"
+import type { Group, MeshBasicMaterial } from "three"
 import type { LabSummary, LinkSummary } from "@/csi/lab"
+import { ROOM } from "@/csi/room"
 import type { GameMode, GamePhase, MotionState, PlayerStatus } from "@/types/contracts"
 import { SCENE, toScene, type Placement } from "./scene"
+import { RadioWaves } from "./three/RadioWaves"
+import { RoomShell } from "./three/RoomShell"
 
 const STATUS_COLOR: Record<PlayerStatus, string> = {
   active: "#60a5fa",
@@ -18,122 +20,21 @@ function lampColor(phase: GamePhase): string {
   return "#27272a"
 }
 
-/** Radio beam colour by detector state: the channel "lights up" when it sees motion. */
-function beamLook(state: LinkSummary["state"]): { color: string; opacity: number; pulse: number } {
-  switch (state) {
-    case "move":
-      return { color: "#fb923c", opacity: 0.55, pulse: 0.35 }
-    case "unknown":
-      return { color: "#facc15", opacity: 0.4, pulse: 0 }
-    case "calibrating":
-      return { color: "#71717a", opacity: 0.18, pulse: 0 }
-    default:
-      return { color: "#2dd4bf", opacity: 0.2, pulse: 0 }
-  }
+function zoneColor(state: MotionState | LinkSummary["state"]): string {
+  if (state === "move") return "#fb923c"
+  if (state === "unknown") return "#facc15"
+  if (state === "calibrating") return "#71717a"
+  return "#2dd4bf"
 }
 
+/** Looks into the room from the open front side, a little above the start line. */
 function Camera() {
   const camera = useThree((s) => s.camera)
   useEffect(() => {
-    camera.position.set(SCENE.widthM / 2, 6.2, 5.6)
-    camera.lookAt(SCENE.widthM / 2, 0, -SCENE.lengthM / 2 - 0.3)
+    camera.position.set(SCENE.widthM / 2, 5.6, 6.3)
+    camera.lookAt(SCENE.widthM / 2, 0.6, -SCENE.lengthM / 2 - 0.3)
   }, [camera])
   return null
-}
-
-type Vec3 = [number, number, number]
-
-/** A thin cylinder between two points, optionally pulsing (a radio path). */
-function Beam({
-  from,
-  to,
-  color,
-  opacity,
-  pulse = 0,
-  radius = 0.025,
-}: {
-  from: Vec3
-  to: Vec3
-  color: string
-  opacity: number
-  pulse?: number
-  radius?: number
-}) {
-  const material = useRef<MeshBasicMaterial>(null)
-  const { position, quaternion, length } = useMemo(() => {
-    const a = new Vector3(...from)
-    const b = new Vector3(...to)
-    const direction = b.clone().sub(a)
-    const len = direction.length()
-    return {
-      position: a.clone().add(b).multiplyScalar(0.5).toArray() as Vec3,
-      quaternion: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize()),
-      length: len,
-    }
-  }, [from, to])
-
-  useFrame((state) => {
-    if (material.current && pulse > 0) {
-      material.current.opacity =
-        opacity + pulse * 0.5 * (1 + Math.sin(state.clock.elapsedTime * 14))
-    }
-  })
-
-  return (
-    <mesh position={position} quaternion={quaternion}>
-      <cylinderGeometry args={[radius, radius, length, 6]} />
-      <meshBasicMaterial ref={material} color={color} transparent opacity={opacity} />
-    </mesh>
-  )
-}
-
-function RadioNode({ at, label, color }: { at: Vec3; label: string; color: string }) {
-  return (
-    <group position={at} name={label}>
-      <mesh>
-        <boxGeometry args={[0.55, 0.3, 0.3]} />
-        <meshStandardMaterial color="#27272a" />
-      </mesh>
-      <mesh position={[-0.15, 0.3, 0]}>
-        <cylinderGeometry args={[0.015, 0.015, 0.4, 6]} />
-        <meshStandardMaterial color="#a1a1aa" />
-      </mesh>
-      <mesh position={[0.15, 0.3, 0]}>
-        <cylinderGeometry args={[0.015, 0.015, 0.4, 6]} />
-        <meshStandardMaterial color="#a1a1aa" />
-      </mesh>
-      <mesh position={[0, 0, 0.16]}>
-        <sphereGeometry args={[0.05, 12, 12]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.6} />
-      </mesh>
-    </group>
-  )
-}
-
-/** Everything that makes the radio channel visible in the room. */
-function RadioLayer({ radio, mode }: { radio: LabSummary; mode: GameMode }) {
-  const tx = toScene(RADIO.tx.x, RADIO.tx.y, 0.9)
-  const rx = toScene(RADIO.rx.x, RADIO.rx.y, 0.9)
-  const centre: Vec3 = toScene(SCENE.widthM / 2, SCENE.lengthM / 2, 0.9)
-
-  return (
-    <group>
-      <RadioNode at={tx} label="tx" color="#38bdf8" />
-      <RadioNode at={rx} label="rx" color="#c084fc" />
-      <Beam from={tx} to={rx} color="#38bdf8" opacity={0.2} />
-      {radio.links.map((link) => {
-        const look = beamLook(link.state)
-        // Build B has no spatial view: its reflection is drawn at the middle of the zone.
-        const person: Vec3 = mode === "A" ? toScene(link.x, link.y, 0.9) : centre
-        return (
-          <group key={link.id}>
-            <Beam from={tx} to={person} {...look} />
-            <Beam from={person} to={rx} {...look} />
-          </group>
-        )
-      })}
-    </group>
-  )
 }
 
 /** Build B: the whole play area as one "zone" that glows while it senses motion. */
@@ -141,7 +42,6 @@ function ZoneGlow({ state }: { state: MotionState | LinkSummary["state"] }) {
   const material = useRef<MeshBasicMaterial>(null)
   const { widthM: w, lengthM: l } = SCENE
   const [cx, , cz] = toScene(w / 2, l / 2)
-  const look = beamLook(state as LinkSummary["state"])
   const base = state === "move" ? 0.22 : state === "unknown" ? 0.12 : 0.04
 
   useFrame((s) => {
@@ -154,7 +54,7 @@ function ZoneGlow({ state }: { state: MotionState | LinkSummary["state"] }) {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0.012, cz]}>
       <planeGeometry args={[w, l]} />
-      <meshBasicMaterial ref={material} color={look.color} transparent opacity={base} />
+      <meshBasicMaterial ref={material} color={zoneColor(state)} transparent opacity={base} />
     </mesh>
   )
 }
@@ -201,7 +101,7 @@ export default function FieldView({
   mode,
   zoneState,
   radio,
-  height = 420,
+  height = 460,
 }: {
   placements: Placement[]
   phase: GamePhase
@@ -216,18 +116,21 @@ export default function FieldView({
   const [cx, , cz] = toScene(w / 2, l / 2)
   const [, , startZ] = toScene(0, 0)
   const [, , finishZ] = toScene(0, (finishStartM + l) / 2)
-  const [lampX, , lampZ] = toScene(w / 2, l + 0.6)
+  const [lampX, , lampZ] = toScene(w / 2, ROOM.yMax - 0.5)
 
   return (
     <Canvas
       data-testid="field-canvas"
-      camera={{ fov: 58, near: 0.1, far: 60 }}
+      camera={{ fov: 52, near: 0.1, far: 80 }}
       style={{ height, background: "#0b0b0d", borderRadius: 8 }}
     >
       <Camera />
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 8, 4]} intensity={1.1} />
+      <ambientLight intensity={0.75} />
+      <directionalLight position={[3, 8, 4]} intensity={1.0} />
 
+      <RoomShell />
+
+      {/* the play field on the floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, cz]}>
         <planeGeometry args={[w, l]} />
         <meshStandardMaterial color="#1f2937" />
@@ -257,7 +160,7 @@ export default function FieldView({
       </group>
 
       {mode === "B" && radio && <ZoneGlow state={zoneState} />}
-      {radio && <RadioLayer radio={radio} mode={mode} />}
+      {radio && <RadioWaves radio={radio} mode={mode} />}
 
       {placements.map((placement) => (
         <PlayerFigure key={placement.id} placement={placement} />

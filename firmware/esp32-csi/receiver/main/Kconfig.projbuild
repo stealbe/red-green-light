@@ -1,0 +1,16 @@
+menu "RLGL CSI receiver"
+
+    config RLCSI_CHANNEL
+        int "Wi-Fi channel (2.4 GHz, 1-13)"
+        range 1 13
+        default 11
+        help
+            Must be the same on the sender.
+
+    config RLCSI_UART_BAUD
+        int "UART baud rate to the PC"
+        default 921600
+        help
+            100 frames per second of 164 bytes need about 164 kbit/s; 115200 is not enough.
+
+endmenu

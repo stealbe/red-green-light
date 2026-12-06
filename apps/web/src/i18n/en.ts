@@ -181,7 +181,12 @@ export const en = {
     "This source reports no positions: players are shown in lanes (a reported finish zone is shown). Nothing is estimated.",
   "field.placeholder": "Field size is a placeholder until the scene manifest is agreed.",
   "field.radioNote":
-    "The router (TX) and the receiver (RX) at the finish end form the radio link; the beams light up when the channel changes.",
+    "The router (TX) radiates waves; they reach the receiver (RX) directly and by bouncing off the walls, the floor and the ceiling. The reflection off a person changes when they move, and that is exactly what CSI senses.",
+  "field.legend.static": "reflections off the room (do not change)",
+  "field.legend.person": "reflection off a person (changes when they move)",
+  "field.legend.rings": "waves radiated by the router",
+  "field.legend.speed":
+    "Slowed down about 60 million times so the eye can follow it; the distances are true.",
   "field.router": "Router (TX)",
   "field.receiver": "Receiver (RX)",
 
@@ -275,19 +280,6 @@ export const en = {
   "landing.step4.title": "Dashboard & signal",
   "landing.step4.text":
     "A host dashboard, a 3D field and an ESP32 traffic light show what is happening, with no cameras.",
-  "landing.builds.title": "Two builds, one engine",
-  "landing.buildB.name": "Build B",
-  "landing.buildB.tagline": "Minimal prototype",
-  "landing.buildB.1": "One participant, or motion in a zone",
-  "landing.buildB.2": "Calibration, MOVE / STILL / UNKNOWN",
-  "landing.buildB.3": "Automatic GREEN / RED, host confirms the finish",
-  "landing.buildB.4": "Needs only a CSI-capable router and a packet source",
-  "landing.buildA.name": "Build A",
-  "landing.buildA.tagline": "Full interactive game",
-  "landing.buildA.1": "2–4 participants with session-local IDs",
-  "landing.buildA.2": "Experimental tracking, positions and zones",
-  "landing.buildA.3": "3D visualization of the field",
-  "landing.buildA.4": "ESP32 traffic light with light and sound",
   "landing.demo.title": "Try it: the simulation runs in your browser",
   "landing.demo.noteStrong": "This is a simulation.",
   "landing.demo.note":

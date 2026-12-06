@@ -72,6 +72,10 @@ Suggested commits: `docs: define software architecture and integration contracts
 | Ukrainian interface (default) + English switch, typed message dictionaries | done |
 | Synthetic CSI laboratory and views (waterfall, spectrum, motion score), detector with UNKNOWN/interference, positions for the 3D field (see `docs/landing-demo.md`) | done (teaching model; says nothing about real sensing accuracy) |
 | Real CSI source / RF detector replacing the synthetic one, scene manifest | blocked on RF and 3D owners |
+| CSI Data Contract (`CSIFrame`, `origin` measured/synthetic), RLCSI v1 wire format, detector ported to `rlgl_core.detection` (parity fixture shared with TypeScript) | done (see `docs/csi.md`) |
+| CSI providers: Serial, UDP, Simulated, Recording; detector adapter; `CSI_SOURCE` setting (off by default); CSI recording/replay with measured/synthetic kept apart | done; no real radio tested |
+| ESP-IDF projects `firmware/esp32-csi/sender` and `receiver` (+ shared `rlcsi_wire`, host-tested against Python), CI build for ESP32-S3 (required) and ESP32-C5 (experimental) | written; CI result and hardware behaviour UNVERIFIED |
+| Hardware docs: BOM, wiring, single-board assessment, MT7981/mt76 research (`docs/hardware/`) | done; nothing assembled; WAVLINK firmware and own PCB deliberately not started |
 | One-command local run and local-only guardrails | next |
 
 Implementation decisions: the engine does not associate tracks with players or filter by sequence (coordinator does, via `bind_track`); the mock identity mapping is player *i* ↔ `track-i`, other sources return 409 `IDENTITY_UNVERIFIED` for mode A until an association policy is approved. Live deadlines use a monotonic clock. Only `mock` sources are selectable; other modes return 409 `UNSUPPORTED_SOURCE`.

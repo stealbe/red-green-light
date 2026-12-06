@@ -108,6 +108,38 @@ jobs:
       - name: Verify golden engine traces (the TypeScript port is tested against them)
         run: test -z "$(git status --porcelain -- ../../simulation/golden)"
 
+  firmware-csi:
+    name: CSI firmware (${{ matrix.project }}, ${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # ESP32-C5 (5 GHz) is an experiment: it must not block the pipeline, ESP32-S3 must build.
+    continue-on-error: ${{ matrix.experimental }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [sender, receiver]
+        target: [esp32s3]
+        experimental: [false]
+        include:
+          - project: sender
+            target: esp32c5
+            experimental: true
+          - project: receiver
+            target: esp32c5
+            experimental: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build ${{ matrix.project }} for ${{ matrix.target }}
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5
+          target: ${{ matrix.target }}
+          path: firmware/esp32-csi/${{ matrix.project }}
+
   e2e:
     name: End-to-end (Playwright)
     runs-on: ubuntu-latest

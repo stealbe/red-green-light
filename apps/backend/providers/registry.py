@@ -4,6 +4,7 @@ from pathlib import Path
 from rlgl_core.contracts.enums import SourceMode
 
 from providers.base import DatasetCatalog, DatasetInfo, SourceError, SourceProvider
+from providers.csi.factory import CsiSettings, csi_builders
 from providers.mock import MockProvider
 from providers.replay import ReplayProvider, ScenarioCatalog
 
@@ -34,7 +35,12 @@ class ProviderRegistry:
         return [info for catalog in self._catalogs for info in catalog.list()]
 
 
-def default_registry(*, scenarios_dir: Path, mock_interval_s: float = 0.1) -> ProviderRegistry:
+def default_registry(
+    *,
+    scenarios_dir: Path,
+    mock_interval_s: float = 0.1,
+    csi_settings: CsiSettings | None = None,
+) -> ProviderRegistry:
     catalog = ScenarioCatalog(scenarios_dir)
     return ProviderRegistry(
         {
@@ -42,6 +48,7 @@ def default_registry(*, scenarios_dir: Path, mock_interval_s: float = 0.1) -> Pr
                 session_time_ms=clock, interval_s=mock_interval_s
             ),
             SourceMode.REPLAY: lambda clock: ReplayProvider(catalog, session_time_ms=clock),
+            **(csi_builders(csi_settings) if csi_settings is not None else {}),
         },
         catalogs=(catalog,),
     )
