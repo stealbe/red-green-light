@@ -81,7 +81,27 @@ export function FieldCard({
             />
           </Suspense>
         </WebGlBoundary>
+        {radio && (
+          <ul
+            className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400"
+            data-testid="field-legend"
+          >
+            <li className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-sky-400" />
+              {t("field.legend.static")}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-orange-400" />
+              {t("field.legend.person")}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full border border-sky-400" />
+              {t("field.legend.rings")}
+            </li>
+          </ul>
+        )}
         {footer}
+        {radio && <p className="text-[11px] text-zinc-600">{t("field.legend.speed")}</p>}
         <p className="text-xs text-zinc-500" data-testid="field-note">
           {note} {radio && `${t("field.radioNote")} `}
           {t("field.placeholder")}

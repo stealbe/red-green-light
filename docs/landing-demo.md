@@ -16,7 +16,7 @@ and use the same placeholders (checked by the compiler and `i18n.test.ts`).
 | Game | A TypeScript port of the Python game engine, checked against `simulation/golden` traces in CI. |
 | Backend roles | `src/demo/server.ts` plays coordinator, source and virtual controller in the page. |
 | Radio channel (CSI) | A synthetic channel model, a detector and three live views (below). |
-| 3D field | The play area with the router (TX) and receiver (RX) and the radio paths through the players. |
+| 3D room | The play field inside a room (walls, window, furniture) with the router (TX) and receiver (RX): waves radiating from the router, the direct path, wall/floor/ceiling reflections with their reflection points, and the reflection off each person. |
 | Play it yourself | Hold the button or Space: the simulated person walks at 1.4 m/s. |
 
 ## The synthetic CSI model (`src/csi`)
@@ -24,10 +24,16 @@ and use the same placeholders (checked by the compiler and `i18n.test.ts`).
 This is a **teaching model**, not a propagation simulator and not measured data. It shows how CSI
 sensing works in principle.
 
-* **Channel.** 52 subcarriers (Wi-Fi HT20), 2.437 GHz, one measurement every 10 ms. The static room
-  is four multipath components; a person adds one reflection whose path length
-  (TX → person → RX) changes with their position:
-  `H_k = Σ a_i e^{j(φ_i − 2π f_k τ_i)} + A e^{−j 2π (f_c + f_k) L(t) / c} + noise`.
+* **Room.** `src/csi/room.ts` describes an 8 × 10 × 3 m room with the router (TX) and the receiver
+  (RX) on shelves at the finish end. The static channel is computed from it with the image method:
+  the direct path plus the six first-order reflections (four walls, floor, ceiling), each with its
+  true length and a reflection loss. The 3D view draws exactly these paths (and the reflection
+  points), so the picture and the numbers are the same thing. A wave pulse crossing the room is
+  slowed about 60 million times so that the eye can follow it; distances are true, so a longer
+  reflected path visibly arrives later (the delay spread that shapes the channel).
+* **Channel.** 52 subcarriers (Wi-Fi HT20), 2.437 GHz, one measurement every 10 ms. A person adds
+  one reflection whose path length (TX → person → RX) changes with their position:
+  `H_k = Σ a_i e^{−j 2π (f_c + f_k) L_i / c} + A e^{−j 2π (f_c + f_k) L(t) / c} + noise`.
   Walking at 1.4 m/s spins the phase at about 20 Hz, so the amplitude `|H_k|` swings; a still
   person only adds a small breathing term (±1.5 mm of path length).
 * **Calibration.** On an *empty* room for 1.5 s: per-subcarrier mean and the noise floor σ².

@@ -21,6 +21,7 @@ test("capture landing states", async ({ page }) => {
   await page.mouse.down()
   await page.waitForTimeout(1800)
   await page.locator("#demo").screenshot({ path: `${dir}/L3-demo-b-moving.png` })
+  await page.getByTestId("field-canvas").screenshot({ path: `${dir}/L8-field-b.png` })
   await page.mouse.up()
 
   // mode A, two players, a long green so that someone can run
@@ -35,6 +36,7 @@ test("capture landing states", async ({ page }) => {
   await page.mouse.down()
   await page.waitForTimeout(3500)
   await page.locator("#demo").screenshot({ path: `${dir}/L4-demo-a-running.png` })
+  await page.getByTestId("field-canvas").screenshot({ path: `${dir}/L7-field-a.png` })
   await page.mouse.up()
 })
 

@@ -181,7 +181,12 @@ export const en = {
     "This source reports no positions: players are shown in lanes (a reported finish zone is shown). Nothing is estimated.",
   "field.placeholder": "Field size is a placeholder until the scene manifest is agreed.",
   "field.radioNote":
-    "The router (TX) and the receiver (RX) at the finish end form the radio link; the beams light up when the channel changes.",
+    "The router (TX) radiates waves; they reach the receiver (RX) directly and by bouncing off the walls, the floor and the ceiling. The reflection off a person changes when they move, and that is exactly what CSI senses.",
+  "field.legend.static": "reflections off the room (do not change)",
+  "field.legend.person": "reflection off a person (changes when they move)",
+  "field.legend.rings": "waves radiated by the router",
+  "field.legend.speed":
+    "Slowed down about 60 million times so the eye can follow it; the distances are true.",
   "field.router": "Router (TX)",
   "field.receiver": "Receiver (RX)",
 
