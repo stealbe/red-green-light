@@ -1,6 +1,14 @@
+import { SettingsIcon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useT, type TFunction } from "@/i18n/useT"
@@ -23,7 +31,7 @@ function problemText(t: TFunction, problem: TimingProblem): string {
   }
 }
 
-function TimingsForm({ config, editable }: { config: GameConfig; editable: boolean }) {
+export function TimingsForm({ config, editable }: { config: GameConfig; editable: boolean }) {
   const t = useT()
   const saveConfig = useGameStore((s) => s.saveConfig)
   const [form, setForm] = useState<TimingForm>(() => toForm(config))
@@ -90,13 +98,55 @@ function TimingsForm({ config, editable }: { config: GameConfig; editable: boole
   )
 }
 
-export function TimingsCard() {
-  const t = useT()
-  const config = useGameStore((s) => s.config)
+/** Whether the timings can be edited right now: only while idle and connected. */
+function useTimingsEditable(): boolean {
   const game = useGameStore((s) => s.game)
   const connection = useGameStore((s) => s.connection)
   const busy = useGameStore((s) => s.busy)
-  const editable = connection === "live" && !busy && game?.phase === "idle"
+  return connection === "live" && !busy && game?.phase === "idle"
+}
+
+/** The timings in a pop-up, opened from a gear button (the landing's host toolbar). */
+export function TimingsDialog({ className }: { className?: string }) {
+  const t = useT()
+  const config = useGameStore((s) => s.config)
+  const editable = useTimingsEditable()
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          size="icon"
+          variant="secondary"
+          className={className}
+          aria-label={t("timings.title")}
+          title={t("timings.title")}
+        >
+          <SettingsIcon />
+        </Button>
+      </DialogTrigger>
+      <DialogContent closeLabel={t("common.close")}>
+        <DialogTitle className="text-lg font-semibold">{t("timings.title")}</DialogTitle>
+        <DialogDescription className="sr-only">{t("timings.note")}</DialogDescription>
+        {config ? (
+          <TimingsForm
+            key={TIMING_FIELDS.map((f) => config[f.key]).join("-")}
+            config={config}
+            editable={editable}
+          />
+        ) : (
+          <p className="text-sm text-zinc-500">{t("common.loading")}</p>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function TimingsCard() {
+  const t = useT()
+  const config = useGameStore((s) => s.config)
+  const editable = useTimingsEditable()
 
   return (
     <Card className="md:col-span-2">

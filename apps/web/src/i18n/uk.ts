@@ -5,6 +5,11 @@ export const uk: Record<keyof typeof en, string> = {
   // ---- common
   "common.loading": "Завантаження…",
   "common.dismiss": "Закрити",
+  "common.close": "Закрити",
+  "view.x": "Вигляд уздовж осі X",
+  "view.y": "Вигляд зверху (вісь Y)",
+  "view.z": "Вигляд спереду (вісь Z)",
+  "view.home": "Вигляд за замовчуванням",
   "common.yes": "так",
   "common.no": "ні",
   "lang.switch": "Мова",

@@ -17,27 +17,30 @@ test("capture landing states", async ({ page }) => {
   await page.locator("#demo").screenshot({ path: `${dir}/L2-demo-idle.png` })
 
   // mode B: hold the button, the channel lights up
-  await page.getByRole("button", { name: "Утримуйте, щоб рухатись" }).hover()
+  await page.getByRole("button", { name: "Утримуйте, щоб рухати гравця 1" }).hover()
   await page.mouse.down()
   await page.waitForTimeout(1800)
   await page.locator("#demo").screenshot({ path: `${dir}/L3-demo-b-moving.png` })
   await page.getByTestId("field-canvas").screenshot({ path: `${dir}/L8-field-b.png` })
   await page.mouse.up()
 
-  // mode A, two players, a long green so that someone can run
-  await page.getByLabel("Режим гри").selectOption("A")
-  await page.getByLabel("Зелений, мін. (с)").fill("30")
-  await page.getByLabel("Зелений, макс. (с)").fill("30")
-  await page.getByRole("button", { name: "Застосувати таймінги" }).click()
-  await page.getByRole("button", { name: "Почати раунд" }).click()
-  await page.getByTestId("green-light").waitFor()
-  await page.waitForTimeout(2200)
-  await page.getByRole("button", { name: "Утримуйте, щоб рухати гравця 1" }).hover()
-  await page.mouse.down()
-  await page.waitForTimeout(3500)
-  await page.locator("#demo").screenshot({ path: `${dir}/L4-demo-a-running.png` })
-  await page.getByTestId("field-canvas").screenshot({ path: `${dir}/L7-field-a.png` })
-  await page.mouse.up()
+  // the axis views and the settings pop-up
+  const field = page.locator("#demo").locator("[data-testid=field-canvas]")
+  for (const [name, file] of [
+    ["Вигляд зверху (вісь Y)", "L9-view-y"],
+    ["Вигляд уздовж осі X", "L10-view-x"],
+    ["Вигляд спереду (вісь Z)", "L11-view-z"],
+  ] as const) {
+    await page.getByRole("button", { name }).click()
+    await page.waitForTimeout(1300)
+    await field.screenshot({ path: `${dir}/${file}.png` })
+  }
+  await page.getByRole("button", { name: "Вигляд за замовчуванням" }).click()
+  await page.waitForTimeout(1300)
+  await page.getByRole("button", { name: "Таймінги раунду" }).click()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${dir}/L12-settings.png` })
+  await page.keyboard.press("Escape")
 })
 
 test("capture the English page and interference", async ({ page }) => {

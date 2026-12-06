@@ -21,7 +21,10 @@ export function StatusBar({ embedded = false }: { embedded?: boolean }) {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {game && <Badge variant="outline">{t("status.mode", { mode: game.gameMode })}</Badge>}
+        {/* The A/B build is an engineering detail: the landing runs a single mode. */}
+        {game && !embedded && (
+          <Badge variant="outline">{t("status.mode", { mode: game.gameMode })}</Badge>
+        )}
         {source && (
           <Badge
             variant={source.state === "ready" ? "secondary" : "destructive"}

@@ -3,13 +3,10 @@ import { Badge } from "@/components/ui/badge"
 import type { DemoServer } from "@/demo/server"
 import { Dashboard } from "@/features/game/Dashboard"
 import { LanguageSwitch } from "@/features/game/LanguageSwitch"
-import { DEFAULT_SCENARIOS, ScenarioOptions } from "@/features/game/scenarioOptions"
 import type { MessageKey } from "@/i18n"
 import { useT } from "@/i18n/useT"
 import { LOCAL_RUN, REPO_URL } from "./content"
-import { PlayPanel } from "./TryItCard"
-
-const SCENARIOS = ["interactive", ...DEFAULT_SCENARIOS]
+import { PlayHint, PlayPad } from "./TryItCard"
 
 const STEPS = [1, 2, 3, 4] as const
 const STACK = ["engine", "backend", "frontend", "viz", "firmware", "quality"] as const
@@ -101,14 +98,13 @@ export function LandingApp({ demo }: { demo: DemoServer }) {
             >
               <strong>{t("landing.demo.noteStrong")}</strong> {t("landing.demo.note")}
             </div>
-            <ScenarioOptions.Provider value={SCENARIOS}>
-              <Dashboard
-                transport={demo.connect}
-                embedded
-                csi={demo.lab}
-                play={<PlayPanel server={demo} />}
-              />
-            </ScenarioOptions.Provider>
+            <Dashboard
+              transport={demo.connect}
+              embedded
+              csi={demo.lab}
+              overlay={<PlayPad server={demo} />}
+              hint={<PlayHint />}
+            />
           </Section>
 
           <Section title={t("landing.stack.title")}>
