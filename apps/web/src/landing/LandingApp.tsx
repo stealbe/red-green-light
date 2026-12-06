@@ -39,9 +39,6 @@ export function LandingApp({ demo }: { demo: DemoServer }) {
     document.title = t("landing.pageTitle")
   }, [t])
 
-  const buildPoints = (build: "A" | "B") =>
-    ([1, 2, 3, 4] as const).map((n) => t(`landing.build${build}.${n}` as MessageKey))
-
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <div className="mx-auto max-w-6xl px-4">
@@ -95,26 +92,6 @@ export function LandingApp({ demo }: { demo: DemoServer }) {
                 </li>
               ))}
             </ol>
-          </Section>
-
-          <Section title={t("landing.builds.title")}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {(["B", "A"] as const).map((build) => (
-                <div key={build} className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-5">
-                  <h3 className="text-lg font-medium">
-                    {t(`landing.build${build}.name` as MessageKey)}{" "}
-                    <span className="text-sm text-zinc-500">
-                      · {t(`landing.build${build}.tagline` as MessageKey)}
-                    </span>
-                  </h3>
-                  <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-300">
-                    {buildPoints(build).map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
           </Section>
 
           <Section id="demo" title={t("landing.demo.title")}>
