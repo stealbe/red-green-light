@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { useEffect, useRef } from "react"
-import type { Group, MeshBasicMaterial } from "three"
+import { useEffect, useRef, type MutableRefObject } from "react"
+import { Vector3, type Group, type MeshBasicMaterial } from "three"
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import type { LabSummary, LinkSummary } from "@/csi/lab"
 import { ROOM } from "@/csi/room"
 import type { GameMode, GamePhase, MotionState, PlayerStatus } from "@/types/contracts"
@@ -27,13 +28,73 @@ function zoneColor(state: MotionState | LinkSummary["state"]): string {
   return "#2dd4bf"
 }
 
-/** Looks into the room from the open front side, a little above the start line. */
-function Camera() {
+/** Named viewpoints: the default look into the room and the three axis views. */
+export type ViewName = "home" | "x" | "y" | "z"
+
+export interface ViewApi {
+  snap(view: ViewName): void
+}
+
+const TARGET = new Vector3(SCENE.widthM / 2, 0.8, -SCENE.lengthM / 2 - 0.3)
+const VIEWS: Record<ViewName, Vector3> = {
+  home: new Vector3(SCENE.widthM / 2, 5.6, 6.3),
+  // along -x (from the right), straight down (a hair off the axis, so "up" stays defined), along -z
+  x: new Vector3(TARGET.x + 12, 1.6, TARGET.z),
+  y: new Vector3(TARGET.x, 12.5, TARGET.z + 0.01),
+  z: new Vector3(TARGET.x, 1.6, TARGET.z + 12),
+}
+
+/**
+ * Orbit around the middle of the room: drag to rotate, the buttons next to the picture snap to an
+ * axis. No zoom and no panning (the wheel must keep scrolling the page). The camera glides to the
+ * chosen view and stops as soon as the user grabs the picture.
+ */
+function CameraRig({ viewRef }: { viewRef: MutableRefObject<ViewApi | null> }) {
   const camera = useThree((s) => s.camera)
+  const dom = useThree((s) => s.gl.domElement)
+  const controls = useRef<OrbitControls | null>(null)
+  const goal = useRef<Vector3 | null>(null)
+
   useEffect(() => {
-    camera.position.set(SCENE.widthM / 2, 5.6, 6.3)
-    camera.lookAt(SCENE.widthM / 2, 0.6, -SCENE.lengthM / 2 - 0.3)
-  }, [camera])
+    const c = new OrbitControls(camera, dom)
+    c.target.copy(TARGET)
+    c.enablePan = false
+    c.enableZoom = false
+    c.enableDamping = true
+    c.dampingFactor = 0.12
+    c.minPolarAngle = 0
+    c.maxPolarAngle = Math.PI / 2 - 0.03 // never below the floor
+    camera.position.copy(VIEWS.home)
+    c.update()
+    const release = () => {
+      goal.current = null
+    }
+    c.addEventListener("start", release)
+    controls.current = c
+    viewRef.current = {
+      snap: (view) => {
+        goal.current = VIEWS[view].clone()
+      },
+    }
+    return () => {
+      c.removeEventListener("start", release)
+      c.dispose()
+      controls.current = null
+      viewRef.current = null
+    }
+  }, [camera, dom, viewRef])
+
+  useFrame(() => {
+    const target = goal.current
+    if (target) {
+      camera.position.lerp(target, 0.14)
+      if (camera.position.distanceTo(target) < 0.02) {
+        camera.position.copy(target)
+        goal.current = null
+      }
+    }
+    controls.current?.update()
+  })
   return null
 }
 
@@ -101,6 +162,7 @@ export default function FieldView({
   mode,
   zoneState,
   radio,
+  viewRef,
   height = 460,
 }: {
   placements: Placement[]
@@ -110,6 +172,8 @@ export default function FieldView({
   zoneState: MotionState | LinkSummary["state"]
   /** The synthetic radio channel (landing demo); null when the source has no CSI. */
   radio: LabSummary | null
+  /** Filled with the camera controls so that buttons outside the canvas can change the view. */
+  viewRef: MutableRefObject<ViewApi | null>
   height?: number
 }) {
   const { widthM: w, lengthM: l, finishStartM } = SCENE
@@ -122,11 +186,13 @@ export default function FieldView({
     <Canvas
       data-testid="field-canvas"
       camera={{ fov: 52, near: 0.1, far: 80 }}
+      dpr={[1, 1.75]}
       style={{ height, background: "#0b0b0d", borderRadius: 8 }}
     >
-      <Camera />
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[3, 8, 4]} intensity={1.0} />
+      <CameraRig viewRef={viewRef} />
+      <hemisphereLight args={["#c7d2fe", "#3a3242", 0.95]} />
+      <ambientLight intensity={0.4} />
+      <directionalLight position={[3, 8, 4]} intensity={0.8} />
 
       <RoomShell />
 

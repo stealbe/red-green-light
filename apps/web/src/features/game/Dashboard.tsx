@@ -22,16 +22,23 @@ export function Dashboard({
   notice,
   embedded = false,
   csi,
-  play,
+  overlay,
+  hint,
 }: {
   transport: Transport
   notice?: ReactNode
-  /** Inside another page (landing): no full-height page chrome. */
+  /**
+   * Inside another page (landing): no page chrome, and a stripped-down layout: the host's controls
+   * are icon buttons on the picture, with no engineering selectors, device card, timeline or timings
+   * card (the timings open from a gear button).
+   */
   embedded?: boolean
   /** The synthetic radio channel (landing demo): drawn in the room and explained in a card. */
   csi?: CsiLab
-  /** Controls shown right under the 3D picture (the landing's "play it yourself" panel). */
-  play?: ReactNode
+  /** Controls drawn on the 3D picture (the landing's "hold to move" button). */
+  overlay?: ReactNode
+  /** A line of text under the picture. */
+  hint?: ReactNode
 }) {
   useRealtime(transport)
   const Root = embedded ? "div" : "main"
@@ -64,22 +71,25 @@ export function Dashboard({
       {/* The picture and the controls side by side: what you press and what happens stay together. */}
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="flex flex-col gap-4 lg:col-span-3">
-          <FieldCard lab={csi ?? null} footer={play} />
+          <FieldCard lab={csi ?? null} footer={hint} overlay={overlay} hostBar={embedded} />
           {csi && <CsiCard lab={csi} />}
         </div>
         <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:col-span-2 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
           <TrafficLight />
-          <Controls />
+          {!embedded && <Controls />}
           <PlayersCard />
+          {embedded && <EventLog />}
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <DeviceCard />
-        <EventLog />
-        <DiagnosticsCard />
-        <TimingsCard />
-      </div>
+      {!embedded && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <DeviceCard />
+          <EventLog />
+          <DiagnosticsCard />
+          <TimingsCard />
+        </div>
+      )}
     </Root>
   )
 }

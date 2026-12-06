@@ -6,6 +6,11 @@ export const en = {
   // ---- common
   "common.loading": "Loading…",
   "common.dismiss": "Dismiss",
+  "common.close": "Close",
+  "view.x": "View along the X axis",
+  "view.y": "Top view (Y axis)",
+  "view.z": "Front view (Z axis)",
+  "view.home": "Default view",
   "common.yes": "yes",
   "common.no": "no",
   "lang.switch": "Language",

@@ -1,10 +1,21 @@
-import { Component, lazy, Suspense, useMemo, useSyncExternalStore, type ReactNode } from "react"
+import {
+  Component,
+  lazy,
+  Suspense,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { CsiLab } from "@/csi/lab"
 import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
+import type { ViewApi } from "./FieldView"
+import { HostBar } from "./HostBar"
 import { SCENE, placePlayers } from "./scene"
+import { ViewGizmo } from "./ViewGizmo"
 
 const FieldView = lazy(() => import("./FieldView"))
 
@@ -37,13 +48,20 @@ function useRadio(lab: CsiLab | null) {
 export function FieldCard({
   lab = null,
   footer,
+  overlay,
+  hostBar = false,
 }: {
   /** The synthetic radio channel (landing demo); its beams are drawn in the room. */
   lab?: CsiLab | null
-  /** Controls placed right under the picture (the landing's "play it yourself" panel). */
+  /** Text under the picture (the landing's play hints). */
   footer?: ReactNode
+  /** Controls drawn on the picture itself (the landing's "hold to move" button). */
+  overlay?: ReactNode
+  /** Draw the host's icon toolbar on the picture. */
+  hostBar?: boolean
 }) {
   const t = useT()
+  const viewRef = useRef<ViewApi | null>(null)
   const game = useGameStore((s) => s.game)
   const finishZone = useGameStore((s) => s.config?.finishZoneId ?? "finish")
   const radio = useRadio(lab)
@@ -70,17 +88,23 @@ export function FieldCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <WebGlBoundary message={t("field.unavailable")}>
-          <Suspense fallback={<p className="text-sm text-zinc-500">{t("field.loading")}</p>}>
-            <FieldView
-              placements={placements}
-              phase={phase}
-              mode={mode}
-              zoneState={zoneState}
-              radio={radio}
-            />
-          </Suspense>
-        </WebGlBoundary>
+        <div className="relative">
+          <WebGlBoundary message={t("field.unavailable")}>
+            <Suspense fallback={<p className="text-sm text-zinc-500">{t("field.loading")}</p>}>
+              <FieldView
+                placements={placements}
+                phase={phase}
+                mode={mode}
+                zoneState={zoneState}
+                radio={radio}
+                viewRef={viewRef}
+              />
+            </Suspense>
+          </WebGlBoundary>
+          <ViewGizmo viewRef={viewRef} />
+          {hostBar && <HostBar />}
+          {overlay}
+        </div>
         {radio && (
           <ul
             className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400"
