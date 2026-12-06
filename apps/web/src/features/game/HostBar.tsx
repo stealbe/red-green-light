@@ -54,7 +54,7 @@ export function HostBar() {
 
   return (
     <>
-      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950/80 p-1.5 backdrop-blur-sm">
+      <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950/80 p-1.5 backdrop-blur-sm">
         <Tool
           label={t("controls.start")}
           tone="default"
@@ -70,13 +70,16 @@ export function HostBar() {
         >
           <SquareIcon />
         </Tool>
-        <Tool
-          label={t("controls.finish")}
-          disabled={!enabled || phase !== "green" || game?.gameMode !== "B"}
-          onClick={() => void finish()}
-        >
-          <FlagIcon />
-        </Tool>
+        {/* Build A decides the finish by position; only build B has the host confirm it. */}
+        {game?.gameMode === "B" && (
+          <Tool
+            label={t("controls.finish")}
+            disabled={!enabled || phase !== "green"}
+            onClick={() => void finish()}
+          >
+            <FlagIcon />
+          </Tool>
+        )}
         <Tool
           label={t("controls.reset")}
           disabled={!enabled || phase === "idle"}

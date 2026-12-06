@@ -17,9 +17,9 @@ and use the same placeholders (checked by the compiler and `i18n.test.ts`).
 | Backend roles | `src/demo/server.ts` plays coordinator, source and virtual controller in the page. |
 | Radio channel (CSI) | A synthetic channel model, a detector and three live views (below). |
 | 3D room | The play field inside a room (walls, window, furniture) with the router (TX) and receiver (RX): waves radiating from the router, the direct path, wall/floor/ceiling reflections with their reflection points, and the reflection off each person. |
-| Play it yourself | Hold the footprints button on the picture (or Space): the simulated person walks at 1.4 m/s. |
+| Play it yourself | Hold a footprints button on the picture (one per player, numbered; Space moves player 1): the simulated person walks at 1.4 m/s. |
 | Controls on the picture | The host's icon toolbar (start, stop, confirm finish, reset, simulate a lost link to the device, round timings in a pop-up) and the hold-to-move button are drawn on the 3D view; names are tooltips and accessible labels. X / Y / Z (top-right) snap the camera to an axis view, the house resets it, dragging rotates the room (no zoom or pan, so the wheel keeps scrolling the page). |
-| What the landing leaves out | The engineering selectors (game mode, players, source, scenario), the virtual-controller card, the motion timeline and the timings card: they stay in the host dashboard (`npm run dev`). The landing runs a single mode (B, one person in the zone with the host confirming the finish); mode A stays in the engine, the demo backend and the dashboard. |
+| What the landing leaves out | The engineering selectors (game mode, players, source, scenario), the virtual-controller card, the motion timeline and the timings card: they stay in the host dashboard (`npm run dev`). The landing always runs build A (two players, each with a radio link and a position; the finish is decided by position, so there is no host "confirm finish" button there); mode B stays in the engine, the demo backend and the dashboard. |
 
 ## The synthetic CSI model (`src/csi`)
 

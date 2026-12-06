@@ -17,7 +17,7 @@ test("capture landing states", async ({ page }) => {
   await page.locator("#demo").screenshot({ path: `${dir}/L2-demo-idle.png` })
 
   // mode B: hold the button, the channel lights up
-  await page.getByRole("button", { name: "Утримуйте, щоб рухатись" }).hover()
+  await page.getByRole("button", { name: "Утримуйте, щоб рухати гравця 1" }).hover()
   await page.mouse.down()
   await page.waitForTimeout(1800)
   await page.locator("#demo").screenshot({ path: `${dir}/L3-demo-b-moving.png` })

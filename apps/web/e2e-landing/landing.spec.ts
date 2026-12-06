@@ -113,7 +113,7 @@ test("holding the button makes the channel say MOVE; letting go brings STILL bac
   const decision = page.getByTestId("csi-decision")
   await expect(decision).toHaveText("STILL")
 
-  await page.getByRole("button", { name: "Hold to move" }).hover()
+  await page.getByRole("button", { name: "Hold to move player 1" }).hover()
   await page.mouse.down()
   await expect(decision).toHaveText("MOVE")
   await page.mouse.up()
@@ -151,9 +151,9 @@ test("holding the button through RED is a violation; staying still is not", asyn
 
   // moving: hold the button from the start, straight into RED
   await page.getByRole("button", { name: "Start round" }).click()
-  await page.getByRole("button", { name: "Hold to move" }).hover()
+  await page.getByRole("button", { name: "Hold to move player 1" }).hover()
   await page.mouse.down()
-  await expect(page.getByText("Violation on RED", { exact: true })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText("Violation: player 1 moved on RED")).toBeVisible({ timeout: 10_000 })
   await page.mouse.up()
 })
 
@@ -163,18 +163,33 @@ test("the Space key moves the player", async ({ page }) => {
   await setTimings(page)
   await page.getByRole("button", { name: "Start round" }).click()
   await page.keyboard.down("Space")
-  await expect(page.getByText("Violation on RED", { exact: true })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText("Violation: player 1 moved on RED")).toBeVisible({ timeout: 10_000 })
   await page.keyboard.up("Space")
 })
 
-test("mode B: the host confirms the finish during GREEN", async ({ page }) => {
+test("the landing always runs build A: two players, no host-confirmed finish", async ({ page }) => {
   await openLanding(page)
   await waitUntilCalibrated(page)
-  await setTimings(page, { green: 6 })
+  await expect(page.getByRole("button", { name: "Hold to move player 1" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Hold to move player 2" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Confirm finish" })).toHaveCount(0)
+})
+
+test("running along the field into the finish zone wins", async ({ page }) => {
+  await openLanding(page)
+  await waitUntilCalibrated(page)
+  await setTimings(page, { green: 30 })
   await page.getByRole("button", { name: "Start round" }).click()
   await expect(page.getByTestId("green-light")).toHaveClass(/bg-green-500/)
-  await page.getByRole("button", { name: "Confirm finish" }).click()
-  await expect(page.getByText("Winner — player 1")).toBeVisible()
+
+  // the player really moves: the position readout grows while the button is held
+  await page.getByRole("button", { name: "Hold to move player 1" }).hover()
+  await page.mouse.down()
+  await expect(page.getByText(/Position: [1-9]\.\d m of 8 m/).first()).toBeVisible({
+    timeout: 10_000,
+  })
+  await expect(page.getByText("Winner — player 1")).toBeVisible({ timeout: 15_000 })
+  await page.mouse.up()
 })
 
 test("losing the link is simulated from the host toolbar: safe indication, then recovery", async ({
@@ -227,7 +242,7 @@ test("the controls are on the picture itself, and the view can be rotated by axi
     box.x + box.width <= field!.x + field!.width + 1 &&
     box.y + box.height <= field!.y + field!.height + 1
 
-  for (const name of ["Start round", "Stop", "Reset", "Round timings", "Hold to move"]) {
+  for (const name of ["Start round", "Stop", "Reset", "Round timings", "Hold to move player 1"]) {
     expect(inside(await page.getByRole("button", { name }).boundingBox()), name).toBe(true)
   }
   // the axis buttons sit in the top-right corner of the picture

@@ -69,7 +69,7 @@ export function PlayPad({ server }: { server: DemoServer }) {
               type="button"
               size="icon-lg"
               disabled={!live}
-              className="size-14 touch-none rounded-full select-none"
+              className="relative size-14 touch-none rounded-full select-none"
               aria-label={label}
               title={`${label} (Space)`}
               onPointerDown={(e) => {
@@ -81,6 +81,11 @@ export function PlayPad({ server }: { server: DemoServer }) {
               onLostPointerCapture={() => server.driveLane(lane, { moving: false })}
             >
               <FootprintsIcon className="size-7" />
+              {lane !== "zone" && (
+                <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-sky-500 text-[11px] font-bold text-white">
+                  {lane.replace("track-", "")}
+                </span>
+              )}
             </Button>
             {mode === "A" && link && (
               <span className="rounded bg-zinc-950/80 px-1.5 py-0.5 font-mono text-xs text-zinc-300">
