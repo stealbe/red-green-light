@@ -7,6 +7,20 @@ export const en = {
   "common.loading": "Loading…",
   "common.dismiss": "Dismiss",
   "common.close": "Close",
+  "quality.label": "3D scene",
+  "quality.full": "Full",
+  "quality.lite": "Economy",
+  "quality.off": "Off",
+  "quality.warning":
+    "The 3D scene keeps the processor and the graphics chip busy and drains the battery faster. On a weak device or a phone choose Economy or turn it off: the simulation works the same without it.",
+  "quality.autoLite":
+    "The device could not keep up, so the scene was switched to Economy mode automatically.",
+  "quality.autoOff":
+    "Even Economy mode was too slow, so the 3D scene was turned off. You can turn it back on below.",
+  "quality.offTitle": "The 3D scene is off",
+  "quality.offText":
+    "It is hidden to save power. The simulation, the controls and the radio channel below keep working.",
+  "quality.enable": "Turn on the 3D scene (Economy)",
   "view.x": "View along the X axis",
   "view.y": "Top view (Y axis)",
   "view.z": "Front view (Z axis)",

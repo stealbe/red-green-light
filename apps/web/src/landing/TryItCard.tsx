@@ -29,8 +29,12 @@ export function PlayPad({ server }: { server: DemoServer }) {
   const summary = useSyncExternalStore(subscribe, () => server.lab.summary())
   const { mode, lanes } = useLanes()
   const first = lanes[0]
+  const players = useGameStore((s) => s.game?.players)
   const interactive = source?.message === "mock scenario: interactive"
   const live = connection === "live"
+  // Eliminated or finished players cannot move again until the round is reset.
+  const lockedLane = (lane: string) =>
+    players?.some((p) => p.trackId === lane && p.status !== "active") ?? false
 
   // Space = hold to move the first participant (mode B: the person in the zone).
   useEffect(() => {
@@ -68,7 +72,7 @@ export function PlayPad({ server }: { server: DemoServer }) {
             <Button
               type="button"
               size="icon-lg"
-              disabled={!live}
+              disabled={!live || lockedLane(lane)}
               className="relative size-14 touch-none rounded-full select-none"
               aria-label={label}
               title={`${label} (Space)`}

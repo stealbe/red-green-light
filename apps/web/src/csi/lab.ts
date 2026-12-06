@@ -43,6 +43,9 @@ const EMA_ALPHA = 0.02
 /** The longest stretch simulated in one call; a sleeping tab must not replay minutes of samples. */
 const MAX_CATCH_UP_MS = 250
 
+/** How often subscribers are notified (and the snapshot rebuilt). */
+const REFRESH_MS = 100
+
 export interface Decision {
   laneId: string
   state: DetectorState
@@ -114,6 +117,8 @@ class Link implements LinkView {
   noiseVariance = 1e-4
   calibrated = false
   active = false
+  /** Frozen for the rest of the round (eliminated or finished). */
+  locked = false
   head = 0
   written = 0
   samples = 0
@@ -150,6 +155,7 @@ export class CsiLab {
   private cached: LabSummary
   private version = 0
   private lastMs: number | null = null
+  private lastRefreshMs: number | null = null
   private sampleCount = 0
   private interference = 0
   private phase: PhaseCode = 0
@@ -177,6 +183,7 @@ export class CsiLab {
     let index = 0
     for (const link of this.links.values()) {
       link.active = active.has(link.id)
+      link.locked = false
       if (!link.active) continue
       link.person.x = link.id === "zone" ? SCENE.widthM / 2 : ((index + 0.5) * SCENE.widthM) / count
       index += 1
@@ -190,6 +197,7 @@ export class CsiLab {
       link.person.y = 0
       link.person.dir = 1
       link.person.moving = false
+      link.locked = false
     }
     this.decisions.length = 0
     this.refresh()
@@ -197,7 +205,27 @@ export class CsiLab {
 
   setMoving(laneId: string, moving: boolean): void {
     const link = this.links.get(laneId)
-    if (link) link.person.moving = moving
+    if (link && !link.locked) link.person.moving = moving
+  }
+
+  /**
+   * Freeze a person for the rest of the round (eliminated, or already at the finish): they stand
+   * still and no longer react to the controls. `begin()` (a new round) releases everybody.
+   */
+  lock(laneId: string): void {
+    const link = this.links.get(laneId)
+    if (!link) return
+    link.locked = true
+    link.person.moving = false
+  }
+
+  /** Free everybody (the round was reset). */
+  release(): void {
+    for (const link of this.links.values()) link.locked = false
+  }
+
+  isLocked(laneId: string): boolean {
+    return this.links.get(laneId)?.locked ?? false
   }
 
   setInterference(level: number): void {
@@ -251,7 +279,15 @@ export class CsiLab {
       this.step(this.lastMs)
       stepped = true
     }
-    if (stepped) this.refresh()
+    // The snapshot is what React re-renders from: ten times a second is plenty for the eye, and
+    // every refresh re-renders every card and the 3D scene that subscribe to it.
+    if (
+      stepped &&
+      (this.lastRefreshMs === null || this.lastMs - this.lastRefreshMs >= REFRESH_MS)
+    ) {
+      this.refresh()
+      this.lastRefreshMs = this.lastMs
+    }
   }
 
   private calibrateInstantly(): void {

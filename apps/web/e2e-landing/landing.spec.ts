@@ -2,7 +2,11 @@ import { expect, test, type Page } from "@playwright/test"
 
 test.beforeEach(async ({ page }) => {
   // The page is Ukrainian by default; most tests assert the English texts.
-  await page.addInitScript(() => localStorage.setItem("rlgl.lang", "en"))
+  await page.addInitScript(() => {
+    localStorage.setItem("rlgl.lang", "en")
+    // A CI machine looks "weak" to the heuristics and would start with the 3D scene off.
+    if (!localStorage.getItem("rlgl.quality")) localStorage.setItem("rlgl.quality", "full")
+  })
 })
 
 /** Short phases so a round takes ~2 s: GREEN [0.1, 0.1 + green), then RED for 1.5 s. */

@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { memo, useEffect, useMemo } from "react"
 import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three"
 import { ROOM, RX, TX } from "@/csi/room"
 import { toScene } from "../scene"
@@ -16,7 +16,11 @@ function Panel({
   color?: string
   opacity?: number
 }) {
-  const geometry = useMemo(() => new BoxGeometry(...size), [size])
+  // Keyed by the numbers, not by the array: a new literal on every render must not rebuild the
+  // geometry (and its GPU buffers), and a replaced geometry is released.
+  const [w, h, d] = size
+  const geometry = useMemo(() => new BoxGeometry(w, h, d), [w, h, d])
+  useEffect(() => () => geometry.dispose(), [geometry])
   return (
     <group position={position}>
       <mesh geometry={geometry}>
@@ -44,16 +48,18 @@ function Box({
 }) {
   const [x, , z] = toScene(at.x, at.y)
   return (
-    <mesh position={[x, lift + size[1] / 2, z]}>
-      <boxGeometry args={size} />
+    <mesh geometry={UNIT_BOX} dispose={null} position={[x, lift + size[1] / 2, z]} scale={size}>
       <meshStandardMaterial color={color} />
     </mesh>
   )
 }
 
+/** One unit box shared by all the furniture: its size is a scale, so it is one GPU buffer. */
+const UNIT_BOX = new BoxGeometry(1, 1, 1)
+
 /** Wooden planks drawn once on a small canvas: a texture is far cheaper than hundreds of meshes. */
 function useFloorTexture() {
-  return useMemo(() => {
+  const texture = useMemo(() => {
     const size = 256
     const canvas = document.createElement("canvas")
     canvas.width = size
@@ -75,13 +81,15 @@ function useFloorTexture() {
     texture.wrapS = texture.wrapT = RepeatWrapping
     texture.repeat.set(5, 6)
     texture.colorSpace = SRGBColorSpace
-    texture.anisotropy = 4
+    texture.anisotropy = 2
     return texture
   }, [])
+  useEffect(() => () => texture.dispose(), [texture])
+  return texture
 }
 
 /** A pendant lamp over the middle of the room: the visible source of the warm light. */
-function PendantLamp({ x, z }: { x: number; z: number }) {
+function PendantLamp({ x, z, light }: { x: number; z: number; light: boolean }) {
   const top = ROOM.height
   return (
     <group position={[x, 0, z]}>
@@ -97,14 +105,16 @@ function PendantLamp({ x, z }: { x: number; z: number }) {
         <sphereGeometry args={[0.07, 12, 12]} />
         <meshBasicMaterial color="#ffe2b0" />
       </mesh>
-      {/* one cheap light, no shadows: it warms the floor and the furniture */}
-      <pointLight
-        position={[0, 2.25, 0]}
-        color="#ffd9a0"
-        intensity={26}
-        distance={11}
-        decay={1.6}
-      />
+      {/* one light, no shadows: it warms the floor and the furniture (full quality only) */}
+      {light && (
+        <pointLight
+          position={[0, 2.25, 0]}
+          color="#ffd9a0"
+          intensity={26}
+          distance={11}
+          decay={1.6}
+        />
+      )}
     </group>
   )
 }
@@ -140,7 +150,7 @@ function Picture({
  * the camera can look in), a window, a door, pictures, a pendant lamp and some furniture. The router
  * and the receiver stand on shelves. Everything is a handful of cheap meshes and one light.
  */
-export function RoomShell() {
+export const RoomShell = memo(function RoomShell({ lamp = true }: { lamp?: boolean }) {
   const width = ROOM.xMax - ROOM.xMin
   const length = ROOM.yMax - ROOM.yMin
   const { height } = ROOM
@@ -235,7 +245,7 @@ export function RoomShell() {
         color="#0e7490"
       />
 
-      <PendantLamp x={centreX} z={centreZ} />
+      <PendantLamp x={centreX} z={centreZ} light={lamp} />
 
       {/* shelves under the router (TX) and the receiver (RX) */}
       <Box at={TX} size={[0.55, TX.z - 0.15, 0.5]} color="#3b3b44" />
@@ -275,4 +285,4 @@ export function RoomShell() {
       </group>
     </group>
   )
-}
+})

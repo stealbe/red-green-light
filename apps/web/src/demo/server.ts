@@ -114,14 +114,31 @@ export class DemoServer implements Backend {
     this.lab.setPhase(PHASE_CODE[this.engine.currentPhase])
     this.updateSourceReadiness()
     this.publishDomain(this.engine.tick())
+    this.freezeOutPlayers()
     if (!this.isRunning() || !this.sourceRunning) return
     const poll: PollResult = this.source.poll(this.engine.sessionTimeMs())
     for (const raw of poll.observations) {
       if (!this.isRunning()) break
       this.ingest(raw)
     }
+    this.freezeOutPlayers()
     if (poll.ended && this.isRunning()) this.sourceLost("The source stream ended.")
     if (!this.isRunning()) this.sourceRunning = false
+  }
+
+  /**
+   * An eliminated player cannot move any more, and a player who reached the finish cannot walk
+   * back: until the next round (reset) they stand where they are and ignore the controls.
+   */
+  private freezeOutPlayers(): void {
+    if (!(this.source instanceof CsiSource)) return
+    if (this.engine.currentPhase === "idle") {
+      this.lab.release() // a reset round: everybody may walk again
+      return
+    }
+    for (const player of this.engine.getState().players) {
+      if (player.trackId && player.status !== "active") this.lab.lock(player.trackId)
+    }
   }
 
   // -------------------------------------------------------------------------- transport

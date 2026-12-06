@@ -1,10 +1,18 @@
-import { useMemo, useRef } from "react"
+import { memo, useMemo, useRef } from "react"
 import { useFrame } from "@react-three/fiber"
-import { Quaternion, Vector3, type MeshBasicMaterial } from "three"
+import { CylinderGeometry, Quaternion, Vector3, type MeshBasicMaterial } from "three"
 import type { V3 } from "./geometry"
 
+/**
+ * One unit cylinder shared by every beam: the length and the radius are applied as a scale, so a
+ * beam that changes length (a person walking) costs nothing, instead of rebuilding a geometry and
+ * its GPU buffers every update.
+ */
+const UNIT_CYLINDER = new CylinderGeometry(1, 1, 1, 6)
+const UP = new Vector3(0, 1, 0)
+
 /** A thin cylinder between two points, optionally pulsing (a radio path). */
-export function Beam({
+export const Beam = memo(function Beam({
   from,
   to,
   color,
@@ -20,17 +28,17 @@ export function Beam({
   radius?: number
 }) {
   const material = useRef<MeshBasicMaterial>(null)
-  const { position, quaternion, length } = useMemo(() => {
+  const { position, quaternion, scale } = useMemo(() => {
     const a = new Vector3(...from)
     const b = new Vector3(...to)
     const direction = b.clone().sub(a)
-    const len = direction.length()
+    const length = direction.length()
     return {
       position: a.clone().add(b).multiplyScalar(0.5).toArray() as V3,
-      quaternion: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize()),
-      length: len,
+      quaternion: new Quaternion().setFromUnitVectors(UP, direction.normalize()),
+      scale: [radius, length, radius] as V3,
     }
-  }, [from, to])
+  }, [from, to, radius])
 
   useFrame((state) => {
     if (material.current && pulse > 0) {
@@ -40,8 +48,13 @@ export function Beam({
   })
 
   return (
-    <mesh position={position} quaternion={quaternion}>
-      <cylinderGeometry args={[radius, radius, length, 6]} />
+    <mesh
+      geometry={UNIT_CYLINDER}
+      dispose={null}
+      position={position}
+      quaternion={quaternion}
+      scale={scale}
+    >
       <meshBasicMaterial
         ref={material}
         color={color}
@@ -51,4 +64,4 @@ export function Beam({
       />
     </mesh>
   )
-}
+})

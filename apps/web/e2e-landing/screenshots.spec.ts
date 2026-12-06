@@ -5,6 +5,10 @@ import { test } from "@playwright/test"
 const dir = process.env.E2E_SHOTS_DIR
 test.skip(!dir, "set E2E_SHOTS_DIR to capture screenshots")
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("rlgl.quality", "full"))
+})
+
 test("capture landing states", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 1000 })
   await page.goto("./")

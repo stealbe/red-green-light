@@ -60,6 +60,33 @@ so a standing person is background and only change lights up), the **spectrum** 
 subcarrier now vs. the empty room), and the **motion score** on a log scale with the thresholds and
 the game phase behind it.
 
+## Performance and weak devices
+
+The 3D scene is the costliest part of the page, so it is built to be cheap and to give way:
+
+* **Switch and warning.** Under the picture: *Full / Economy / Off* and a warning that the scene keeps
+  the processor and the graphics chip busy and drains the battery. The choice is remembered
+  (`localStorage` `rlgl.quality`); `?quality=full|lite|off` in the URL overrides it.
+* **Start-up guess.** A weak device (≤ 2 cores or ≤ 2 GB, data saver, reduced motion) starts with the
+  scene **off** and a button to turn it on; a modest one (≤ 4 cores or ≤ 4 GB, a touch screen) starts in
+  *Economy*; the rest in *Full*. Off means no WebGL context and no scene memory; the simulation, the
+  controls and the radio channel work the same.
+* **Frame-rate watchdog.** If a whole window of frames comes out too slowly the scene steps down
+  (Full → Economy → Off) and says so; this is not remembered, so the next visit tries again.
+* **Economy** renders at pixel ratio 1 without antialiasing, without the warm point light and the 3D
+  wave shell, at ≤ 24 fps with one pulse per path. **Full**: ≤ 40 fps, pixel ratio ≤ 1.5.
+* **No wasted work.** The scene is drawn on demand and not at all while it is scrolled out of view or
+  the tab is hidden; the 2D radio views do the same, at 20 fps, with no allocations in the paint loop.
+  Snapshots for React are rebuilt ten times a second, not on every simulation tick.
+* **Waves stay in the room.** The router's waves are clipped by the walls, floor and ceiling
+  (`three/clip.ts`) and solid furniture hides the part of a wave behind it.
+
+Measured on the built landing in headless Chromium (software GL, so absolute numbers are pessimistic),
+30 s idle: live WebGL buffers 2 231 → 8 303 and growing (a leak: the room rebuilt its geometries ten
+times a second without releasing them) before, constant at 215 after; main-thread load 27–54 % → 9–11 %.
+Those measurements came from throw-away scripts that are not in the repository; the e2e test
+`quality.spec.ts` only checks that a scrolled-away scene issues no draw calls.
+
 ## What it proves and what it does not
 
 It proves that the explanation is coherent and that the game logic reacts to a detector's decisions

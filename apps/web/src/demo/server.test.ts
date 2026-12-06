@@ -216,6 +216,39 @@ describe("mode A", () => {
     expect(snapshot.players[1]).toMatchObject({ status: "active", position: { y: 0 } })
   })
 
+  it("an eliminated player stops dead and ignores the controls until the next round", async () => {
+    const ctx = setup()
+    await startA(ctx)
+    ctx.runTo(3400)
+    ctx.server.driveLane("track-2", { moving: true })
+    ctx.run(400) // into RED: player 2 is caught
+    const caught = ctx.server["snapshot"]()
+    expect(caught.players[1].status).toBe("eliminated")
+    const stoppedAt = caught.players[1].position?.y ?? 0
+    ctx.server.driveLane("track-2", { moving: true }) // trying to keep walking
+    ctx.run(1500)
+    expect(ctx.server["snapshot"]().players[1].position?.y).toBeCloseTo(stoppedAt, 5)
+    expect(ctx.server.lab.isLocked("track-2")).toBe(true)
+    expect(ctx.server.lab.isLocked("track-1")).toBe(false)
+  })
+
+  it("a player who reached the finish cannot walk back, and a reset frees everybody", async () => {
+    const ctx = setup({ config: { ...FAST, greenMinMs: 20_000, greenMaxMs: 20_000 } })
+    await startA(ctx)
+    ctx.runTo(1100)
+    ctx.server.driveLane("track-1", { moving: true })
+    ctx.run(7000)
+    const done = ctx.server["snapshot"]()
+    expect(done.players[0].status).toBe("finished")
+    const finishedAt = done.players[0].position?.y ?? 0
+    expect(finishedAt).toBeGreaterThanOrEqual(7)
+    ctx.run(3000) // still holding: it must not bounce back
+    expect(ctx.server["snapshot"]().players[0].position?.y).toBeCloseTo(finishedAt, 5)
+    await ctx.server.reset()
+    ctx.run(100) // the next scheduler step releases everybody
+    expect(ctx.server.lab.isLocked("track-1")).toBe(false)
+  })
+
   it("only mode A reports positions; the zone observation of build B has none", async () => {
     const b = setup()
     await b.server.start()

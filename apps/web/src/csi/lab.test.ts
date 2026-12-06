@@ -162,6 +162,29 @@ describe("world and observations", () => {
     expect(lab.drainDecisions()).toEqual([])
   })
 
+  it("a locked person stands still, ignores the controls, and begin() releases them", () => {
+    const lab = readyLab()
+    // The snapshot is refreshed ten times a second: force a refresh before reading it.
+    const fresh = () => {
+      lab.setInterference(lab.interferenceLevel)
+      return only(lab)
+    }
+    lab.setMoving("zone", true)
+    runFor(lab, 0, 1000)
+    const stoppedAt = fresh().y
+    expect(stoppedAt).toBeGreaterThan(0.5)
+    lab.lock("zone")
+    expect(lab.isLocked("zone")).toBe(true)
+    lab.setMoving("zone", true)
+    runFor(lab, 1000, 1000)
+    expect(fresh()).toMatchObject({ y: stoppedAt, moving: false })
+    lab.begin()
+    expect(lab.isLocked("zone")).toBe(false)
+    lab.setMoving("zone", true)
+    runFor(lab, 2000, 200)
+    expect(fresh().moving).toBe(true)
+  })
+
   it("does not replay minutes of samples after a long pause", () => {
     const lab = readyLab()
     lab.setMoving("zone", true)
