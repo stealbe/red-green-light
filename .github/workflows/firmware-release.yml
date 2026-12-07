@@ -1,0 +1,103 @@
+name: Firmware release
+
+# Publishes ready-to-flash CSI firmware images (one file per board, flashed at 0x0).
+#   git tag fw-v0.1.0 && git push origin fw-v0.1.0
+# workflow_dispatch builds and uploads the same files as a workflow artifact without a release.
+
+on:
+  push:
+    tags: ["fw-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.project }} / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [sender, receiver]
+        target: [esp32s3, esp32c5]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build and merge into one image
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5
+          target: ${{ matrix.target }}
+          path: firmware/esp32-csi/${{ matrix.project }}
+          command: idf.py build merge-bin
+
+      - name: Collect
+        run: |
+          set -euo pipefail
+          out=dist/${{ matrix.target }}
+          mkdir -p "$out"
+          src=firmware/esp32-csi/${{ matrix.project }}/build
+          test -s "$src/merged-binary.bin"
+          cp "$src/merged-binary.bin" "$out/rlgl-csi-${{ matrix.project }}-${{ matrix.target }}.bin"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fw-${{ matrix.project }}-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  package:
+    name: Package and publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fw-*
+          path: parts
+          merge-multiple: true
+
+      - name: Assemble
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          [ "${GITHUB_REF_TYPE}" = tag ] || version="dev-${GITHUB_SHA::7}"
+          mkdir -p release
+          cp -r parts/esp32s3 parts/esp32c5 release/
+          cp firmware/esp32-csi/RELEASE_README.md release/README.md
+          cp tools/flash_csi.py release/flash_csi.py
+          sed -i "s/@VERSION@/${version}/g" release/README.md
+          cat > release/MANIFEST.txt <<EOF
+          RLGL CSI firmware ${version}
+          source commit: ${GITHUB_SHA}
+          ESP-IDF: v5.5
+          NOT yet validated on hardware: see README.md
+          EOF
+          (cd release && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          zip -r "rlgl-csi-firmware-${version}.zip" release
+          sha256sum "rlgl-csi-firmware-${version}.zip" | tee "rlgl-csi-firmware-${version}.zip.sha256"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlgl-csi-firmware
+          path: |
+            rlgl-csi-firmware-*.zip
+            rlgl-csi-firmware-*.zip.sha256
+
+      - name: Publish GitHub release (pre-release)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "CSI firmware $VERSION" \
+            --prerelease \
+            --notes "Ready-to-flash ESP32-S3 (primary) and ESP32-C5 (experimental) images. Pre-release: built in CI, not yet validated on a board. Read README.md inside the archive before flashing: flashing erases the board." \
+            "rlgl-csi-firmware-${VERSION}.zip" "rlgl-csi-firmware-${VERSION}.zip.sha256"
