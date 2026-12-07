@@ -2,206 +2,149 @@
 
 ![CI](https://github.com/stealbe/red-green-light/actions/workflows/ci.yml/badge.svg?branch=dev)
 
-A CSI-based motion detection system featuring an interactive
-game simulation, real-time monitoring, RF research,
-and optional physical hardware integration.
+The children's game "Red Light, Green Light", refereed by Wi-Fi. Players move while the light is
+green and must freeze when it turns red; a motion detector built on Wi-Fi **Channel State
+Information (CSI)** decides who moved. No cameras, no wearables.
 
-## Project Overview
+The project has three parts you can use independently:
 
-The project focuses on detecting human movement using
-Channel State Information (CSI) and integrating detection
-results into an interactive RED LIGHT / GREEN LIGHT game.
+| I want to... | Go to |
+|---|---|
+| see how it works, in the browser, right now | [Live demo](#live-demo) |
+| run the full game on my computer | [Run it locally](#run-it-locally) |
+| build the real device with two ESP32 boards | [Build the device](#build-the-device) |
 
-The primary deliverable is an online simulation.
-Physical hardware implementation is optional.
+## Live demo
 
-## Technology Stack
+**https://stealbe.github.io/red-green-light/**
 
-### Frontend
+A static page with an interactive 3D room, a game you can play, and live views of a radio channel
+and the motion detector. Everything runs in your browser on **simulated** data: there is no server
+and no real Wi-Fi measurement. The interface is Ukrainian with an English switch. On a weak device
+the 3D scene starts switched off (there is a switch under the picture).
 
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- shadcn/ui
+What the demo shows and what it does not: [docs/landing-demo.md](docs/landing-demo.md).
 
-### Backend
+## How it works
 
-- Python 3.12
-- FastAPI
-- Uvicorn
-- Pydantic
-- uv
+```
+ sender (ESP32) ))) radio ((( receiver (ESP32) --USB--> backend --> game engine --> web dashboard
+                    people in between                    detector     (rules A/B)    + traffic light
+                    disturb the channel                  still/move
+```
 
-### Development Tools
+1. A **sender** board transmits small packets about 100 times a second.
+2. A **receiver** board measures CSI for every packet: how the room changed the signal on 64
+   subcarriers. A person moving between the boards changes that pattern.
+3. The **backend** calibrates on the empty room, then scores how much the pattern fluctuates and
+   reports `still`, `move` or `unknown` (it does not guess in between).
+4. The **game engine** turns that into rounds. Mode **B**: one participant or a zone, the host
+   confirms the finish. Mode **A**: two to four players, individual elimination and finish.
 
-- Git
-- GitHub Actions
-- ESLint
-- Prettier
-- Ruff
-- Pytest
-- Visual Studio Code
+Honest status of the sensing: the thresholds were tuned on a synthetic model and checked against a
+ray-traced room simulation (NVIDIA Sionna RT), not against people in a real room. How well it works
+on real hardware is **not yet measured**.
 
-## Project Structure
+## Run it locally
 
-| Directory      | Description                 |
-| -------------- | --------------------------- |
-| apps/web       | Web application             |
-| apps/backend   | Backend and integration API |
-| core/game      | Game engine                 |
-| core/csi       | CSI data processing         |
-| core/detection | Motion detection            |
-| core/tracking  | Participant tracking        |
-| simulation     | RF and game simulations     |
-| firmware       | Embedded software           |
-| validation     | Testing and validation      |
-| engineering    | Engineering and CAD files   |
-| assets         | Shared models and resources |
-| docs           | Project documentation       |
-| scripts        | Development automation      |
-
-## Requirements
-
-- Git
-- Node.js 24
-- npm
-- uv
-- Python 3.12
-- Windows PowerShell for development scripts
-
-## Installation
+Requirements: Git, Node.js 24, npm, uv, Python 3.12, Windows PowerShell.
 
 ```powershell
 git clone https://github.com/stealbe/red-green-light.git
 cd red-green-light
 git switch dev
-.\scripts\setup.ps1
+.\scripts\setup.ps1      # installs dependencies
+.\scripts\dev.ps1        # starts the web app and the backend
 ```
 
-## Development
+| Service | URL |
+|---|---|
+| Web dashboard | http://localhost:5173 |
+| Backend API | http://localhost:8000/api/status |
+| API docs | http://localhost:8000/docs |
 
-Start both applications:
+Copy the `.env.example` files to `.env` in `apps/web` and `apps/backend` if you want to change
+settings. Never commit `.env` files.
+
+Without any hardware the backend uses a built-in mock source, so the game works out of the box.
+
+## Build the device
+
+You need **two ESP32-S3 boards** (for example ESP32-S3-DevKitC-1), two data USB cables and a PC.
+Parts list and suppliers: [docs/hardware/bom.md](docs/hardware/bom.md). Connections:
+[docs/hardware/wiring.md](docs/hardware/wiring.md).
+
+### 1. Flash the boards
+
+Download `rlgl-csi-firmware-<version>.zip` from the
+[Releases page](https://github.com/stealbe/red-green-light/releases) (look for tags `fw-v*`). It holds
+ready-made images, so you do not need to install ESP-IDF.
 
 ```powershell
-.\scripts\dev.ps1
+pip install esptool
+cd rlgl-csi-firmware-...\release
+python flash_csi.py sender   COM5      # first board
+python flash_csi.py receiver COM7      # second board
 ```
 
-### Services
+The script checks the checksums and the chip type, asks before erasing the board, and verifies the
+result. **Flashing erases everything on the board.** Use the port labelled **UART**; if no port
+appears, try another cable (some are charge-only) or install the USB-UART driver for your board.
+Details are in the archive's `README.md`.
 
-| Service    | URL                              |
-| ---------- | -------------------------------- |
-| Frontend   | http://localhost:5173            |
-| Backend    | http://localhost:8000            |
-| API Status | http://localhost:8000/api/status |
-| Swagger    | http://localhost:8000/docs       |
-| ReDoc      | http://localhost:8000/redoc      |
+> Releases are **pre-releases**: they are built in CI and have not yet been validated on boards.
+> ESP32-C5 images are experimental.
 
-### Manual Frontend Start
+### 2. Connect it to the game
 
-```powershell
-cd apps/web
-npm ci
-npm run dev
-```
-
-### Manual Backend Start
+Power the sender from any USB charger, 3 to 6 m from the receiver. Plug the receiver's UART port
+into the PC, find its port name (Windows `COMx`, Linux `/dev/ttyUSB0`) and start the backend:
 
 ```powershell
-cd apps/backend
-uv sync --locked
+cd apps\backend
+$env:CSI_SOURCE = "serial"; $env:CSI_SERIAL_PORT = "COM7"
 uv run main.py
 ```
 
-## Environment Configuration
+Calibrate with the room empty, then play. If the port opens but nothing arrives, the two boards are
+on different Wi-Fi channels. More in [docs/hardware/wiring.md](docs/hardware/wiring.md).
 
-Copy the `.env.example` files to `.env`
-inside each application directory.
+### 3. Optional: lights and sound
 
-Local environment files must not be committed.
+A prototype controller (red and green LEDs and a buzzer on a classic ESP32) lives in
+[firmware/README.md](firmware/README.md). It is separate from the CSI receiver and is not yet
+re-mapped for the S3 boards.
 
-## Landing Page
-
-The project landing page (`apps/web/landing`, sources in `apps/web/src/landing`) is the only part
-meant to be hosted. It is fully static and embeds an interactive demo that runs entirely in the
-visitor's browser on simulated data (no backend, no WebSocket, no real Wi-Fi measurement). The
-interface is Ukrainian by default with an English switch. The demo includes a synthetic radio
-channel (CSI) with live views and a detector, so visitors can see how Wi-Fi sensing works in
-principle; see [docs/landing-demo.md](docs/landing-demo.md) for the model and its limits.
+## For contributors
 
 ```powershell
-cd apps/web
-# first time on a clean machine only (do NOT run `npm ci` while a dev server is running: it
-# deletes node_modules and Windows will refuse to remove files that are in use)
-npm ci
-npm run dev:landing      # http://localhost:5174/red-green-light/  (hot reload)
-npm run build:landing    # output in apps/web/dist-landing
-npm run preview:landing  # http://localhost:4173/red-green-light/  (the production build)
-npm run e2e:landing      # builds, serves under /red-green-light/ and tests it in Chromium
+.\scripts\check.ps1      # all local checks (lint, format, types, tests)
+.\scripts\format.ps1     # format the project
 ```
 
-Publishing: `.github/workflows/pages.yml` deploys it to GitHub Pages on pushes to `main`. One-time
-setup: repository Settings → Pages → Source: **GitHub Actions**. The demo uses a TypeScript port of
-the game engine (`apps/web/src/engine`) that is verified against recorded traces of the Python
-reference engine (`simulation/golden`, regenerate with `core/tools/export_golden.py`).
+CI runs the same checks, builds the firmware, and runs end-to-end tests in a browser. Work happens
+in `dev`; stable versions are merged into `main` through pull requests. Merging to `main` also
+publishes the landing page. Publishing firmware: push a tag, for example
+`git tag fw-v0.1.1 && git push origin fw-v0.1.1`.
 
-## End-to-end tests
+| Directory | Contents |
+|---|---|
+| `apps/web` | web dashboard and the landing page with the demo |
+| `apps/backend` | FastAPI backend, CSI sources, hardware controller |
+| `core` | shared contracts, game engine, CSI wire format, motion detector |
+| `firmware` | ESP-IDF CSI sender/receiver and the controller prototype |
+| `simulation` | recorded scenarios, golden traces, reference CSI data |
+| `tools` | helper scripts (flashing) |
+| `docs` | architecture, API, CSI, hardware documentation |
 
-`npm run e2e` (in `apps/web`) starts its own backend and dev server and never reuses running ones,
-because the suite changes configuration and rounds. To run it next to `dev.ps1`, give it other ports:
+Start with [docs/README.md](docs/README.md); CSI specifics are in [docs/csi.md](docs/csi.md).
 
-```powershell
-$env:E2E_WEB_PORT = "5183"; $env:E2E_BACKEND_PORT = "8100"; npm run e2e
-```
+## Project status
 
-## Code Quality
+Working and tested in software: the game engine (modes A and B), the coordinator, mock and replay
+sources, REST and WebSocket APIs, the web dashboard, the browser demo, and the CSI chain from frame
+format to detector (including serial and UDP sources). Firmware builds in CI for ESP32-S3 and
+ESP32-C5.
 
-Format the project:
-
-```powershell
-.\scripts\format.ps1
-```
-
-Run all local checks:
-
-```powershell
-.\scripts\check.ps1
-```
-
-## Continuous Integration
-
-GitHub Actions validates changes pushed to main and dev
-and pull requests targeting these branches.
-
-### Frontend Checks
-
-- ESLint
-- Prettier
-- TypeScript
-- Production build
-
-### Backend Checks
-
-- Ruff linting
-- Ruff formatting
-- Pytest
-
-All checks must pass before merging changes into main.
-
-## Git Workflow
-
-- `main` - stable project version
-- `dev` - active development and integration
-
-Development takes place in the dev branch.
-
-Stable versions are merged from dev into main
-through pull requests.
-
-## Project Status
-
-Game engine (modes A/B), coordinator, mock and replay sources, REST API, WebSocket stream, hardware
-controller (virtual, JSON-lines transport, host-tested firmware core), web dashboard (controls,
-virtual device, timing editor, motion timeline, provisional 3D field view) and Playwright e2e are
-implemented and tested. RF integration, the agreed scene manifest and physical hardware are pending
-other owners. See `docs/implementation.md` for the roadmap.
+Not yet done: measurements on real boards (frame rate, detection quality), individual tracking and
+positioning on real data, and the enclosure. Roadmap: [docs/implementation.md](docs/implementation.md).
