@@ -255,6 +255,9 @@ async def test_sources_are_interchangeable_same_frames_same_decisions(tmp_path: 
     sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     for frame in frames:
         sender.sendto(encode_wire(from_csi_frame(frame)), ("127.0.0.1", udp.port))
+        # Let the loop read each datagram: a burst of 200 would overflow the kernel receive buffer
+        # on Linux (default ~208 KB, each datagram costs far more than its payload) and lose frames.
+        await asyncio.sleep(0)
     sender.close()
     await observer.calibrate()
     from_udp = []
