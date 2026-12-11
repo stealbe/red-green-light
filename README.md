@@ -70,15 +70,29 @@ Without any hardware the backend uses a built-in mock source, so the game works 
 
 ## Build the device
 
-You need **two ESP32-S3 boards** (for example ESP32-S3-DevKitC-1), two data USB cables and a PC.
-Parts list and suppliers: [docs/hardware/bom.md](docs/hardware/bom.md). Connections:
-[docs/hardware/wiring.md](docs/hardware/wiring.md).
+Everything you need is in one place: the latest release on the
+[Releases page](https://github.com/stealbe/red-green-light/releases) (an "RLGL kit"). It has three files:
 
-### 1. Flash the boards
+| File | For |
+|---|---|
+| `rlgl-csi-firmware-<version>.zip` | flashing the two boards (no ESP-IDF needed) |
+| `rlgl-receiver-print-<version>.zip` | printing the receiver tower (the traffic light) |
+| `rlgl-transmitter-print-<version>.zip` | printing the transmitter node |
 
-Download `rlgl-csi-firmware-<version>.zip` from the
-[Releases page](https://github.com/stealbe/red-green-light/releases) (look for tags `fw-v*`). It holds
-ready-made images, so you do not need to install ESP-IDF.
+You need **two ESP32-S3 boards** (for example ESP32-S3-DevKitC-1), two data USB cables and a PC; for
+the printed enclosure, the parts in each print guide. Parts list and suppliers:
+[docs/hardware/bom.md](docs/hardware/bom.md). Connections: [docs/hardware/wiring.md](docs/hardware/wiring.md).
+
+### 1. Print the enclosure (optional for a first test)
+
+Unpack the two `print` archives and follow `PRINT_GUIDE.md` in each: material (PETG or ASA, not PLA),
+orientation, supports, screws and purchased parts. The 3D models of both devices are on the
+[project page](https://stealbe.github.io/red-green-light/). The CAD sources are in [design/](design/README.md).
+The boards also work on a desk without the enclosure.
+
+### 2. Flash the boards
+
+Unpack `rlgl-csi-firmware-<version>.zip`:
 
 ```powershell
 pip install esptool
@@ -92,10 +106,10 @@ result. **Flashing erases everything on the board.** Use the port labelled **UAR
 appears, try another cable (some are charge-only) or install the USB-UART driver for your board.
 Details are in the archive's `README.md`.
 
-> Releases are **pre-releases**: they are built in CI and have not yet been validated on boards.
-> ESP32-C5 images are experimental.
+> Releases are **pre-releases**: the firmware is built in CI and has not yet been run on a board, and
+> the parts have not been printed. ESP32-C5 images are experimental.
 
-### 2. Connect it to the game
+### 3. Connect it to the game
 
 Power the sender from any USB charger, 3 to 6 m from the receiver. Plug the receiver's UART port
 into the PC, find its port name (Windows `COMx`, Linux `/dev/ttyUSB0`) and start the backend:
@@ -109,7 +123,7 @@ uv run main.py
 Calibrate with the room empty, then play. If the port opens but nothing arrives, the two boards are
 on different Wi-Fi channels. More in [docs/hardware/wiring.md](docs/hardware/wiring.md).
 
-### 3. Optional: lights and sound
+### 4. Optional: lights and sound
 
 A prototype controller (red and green LEDs and a buzzer on a classic ESP32) lives in
 [firmware/README.md](firmware/README.md). It is separate from the CSI receiver and is not yet
@@ -124,8 +138,10 @@ re-mapped for the S3 boards.
 
 CI runs the same checks, builds the firmware, and runs end-to-end tests in a browser. Work happens
 in `dev`; stable versions are merged into `main` through pull requests. Merging to `main` also
-publishes the landing page. Publishing firmware: push a tag, for example
-`git tag fw-v0.1.1 && git push origin fw-v0.1.1`.
+publishes the landing page. A change under `design/print` is checked automatically (every STL must be
+a closed mesh that fits a printer). **Releasing:** push a tag, for example
+`git tag v0.1.0 && git push origin v0.1.0`; CI builds the firmware, checks and packs the printable
+files and publishes one pre-release with the three files above.
 
 | Directory | Contents |
 |---|---|

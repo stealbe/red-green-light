@@ -1,12 +1,17 @@
-name: Firmware release
+name: Build firmware kit
 
-# Publishes ready-to-flash CSI firmware images (one file per board, flashed at 0x0).
-#   git tag fw-v0.1.0 && git push origin fw-v0.1.0
-# workflow_dispatch builds and uploads the same files as a workflow artifact without a release.
+# Builds the CSI firmware for every board and packs one archive with the flash script, a README and
+# checksums. It does not publish anything: the release workflow (release.yml) calls this one and
+# attaches the archive to the release. Run by hand (workflow_dispatch) to get the archive as a
+# workflow artifact.
 
 on:
-  push:
-    tags: ["fw-v*"]
+  workflow_call:
+    inputs:
+      version:
+        description: "Version used in file names, e.g. v0.1.0"
+        type: string
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -49,11 +54,11 @@ jobs:
           if-no-files-found: error
 
   package:
-    name: Package and publish
+    name: Pack the flash archive
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v6
 
@@ -66,8 +71,7 @@ jobs:
       - name: Assemble
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME}"
-          [ "${GITHUB_REF_TYPE}" = tag ] || version="dev-${GITHUB_SHA::7}"
+          version="${VERSION:-dev-${GITHUB_SHA::7}}"
           mkdir -p release
           cp -r parts/esp32s3 parts/esp32c5 release/
           cp firmware/esp32-csi/RELEASE_README.md release/README.md
@@ -80,22 +84,11 @@ jobs:
           NOT yet validated on hardware: see README.md
           EOF
           (cd release && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-          zip -r "rlgl-csi-firmware-${version}.zip" release
-          sha256sum "rlgl-csi-firmware-${version}.zip"  # printed in the log; GitHub also shows each file's digest
-          echo "VERSION=${version}" >> "$GITHUB_ENV"
+          zip -qr "rlgl-csi-firmware-${version}.zip" release
+          ls -l rlgl-csi-firmware-*.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rlgl-csi-firmware
+          name: kit-firmware
           path: rlgl-csi-firmware-*.zip
-
-      - name: Publish GitHub release (pre-release)
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "CSI firmware $VERSION" \
-            --prerelease \
-            --notes "Ready-to-flash ESP32-S3 (primary) and ESP32-C5 (experimental) images. Pre-release: built in CI, not yet validated on a board. Read README.md inside the archive before flashing: flashing erases the board." \
-            "rlgl-csi-firmware-${VERSION}.zip"
+          if-no-files-found: error
