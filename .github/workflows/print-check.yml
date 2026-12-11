@@ -1,0 +1,37 @@
+name: Print files check
+
+# Runs by itself whenever the printable files change: every STL must parse, fit a desktop printer
+# and be a closed mesh (the print guides promise this), and each device needs its guide and STEP.
+# The result is a table in the run's summary. Publishing is a separate workflow (print-release.yml).
+
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - "design/print/**"
+      - "tools/check_print_files.py"
+      - ".github/workflows/print-check.yml"
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - "design/print/**"
+      - "tools/check_print_files.py"
+      - ".github/workflows/print-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: print-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: STL and STEP files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the printable files
+        run: python3 tools/check_print_files.py design/print --summary "$GITHUB_STEP_SUMMARY"

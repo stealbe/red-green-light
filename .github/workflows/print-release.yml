@@ -1,0 +1,62 @@
+name: Print release
+
+# Publishes the printable files as downloads, one archive per device (STL, assembly STEP, the print
+# guide, checksums), so that nobody has to clone the whole repository (the CAD folder is large).
+#   git tag print-v0.1.0 && git push origin print-v0.1.0
+# workflow_dispatch builds the same archives as a workflow artifact without publishing a release.
+
+on:
+  push:
+    tags: ["print-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Check, pack and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the printable files
+        run: python3 tools/check_print_files.py design/print --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack one archive per device
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          [ "${GITHUB_REF_TYPE}" = tag ] || version="dev-${GITHUB_SHA::7}"
+          mkdir -p out
+          for device in receiver transmitter; do
+            name="rlgl-${device}-print-${version}"
+            stage="pack/${name}"
+            mkdir -p "$stage"
+            cp design/print/${device}/*.stl design/print/${device}/*.step design/print/${device}/PRINT_GUIDE.md "$stage/"
+            sed -e "s/@DEVICE@/${device}/g" -e "s/@VERSION@/${version}/g" -e "s/@COMMIT@/${GITHUB_SHA}/g" \
+              tools/print_release_README.md > "$stage/README.md"
+            (cd "$stage" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+            (cd pack && zip -qr "../out/${name}.zip" "${name}")
+          done
+          (cd out && sha256sum *.zip | tee SHA256SUMS.txt)
+          ls -l out
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlgl-print-files
+          path: out/
+
+      - name: Publish the GitHub release (pre-release)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* \
+            --title "Printable files $VERSION" \
+            --prerelease \
+            --notes "STL files, the assembly STEP and the print guide for the receiver tower and the transmitter node, one archive each. Pre-release: the parts have been modelled and checked in CAD (closed meshes, sizes) but **never printed or assembled**. Read PRINT_GUIDE.md in the archive first: material (PETG or ASA, not PLA), orientation, supports, screws and purchased parts. Check the archive against SHA256SUMS.txt."
