@@ -42,7 +42,7 @@ jobs:
             (cd "$stage" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
             (cd pack && zip -qr "../out/${name}.zip" "${name}")
           done
-          (cd out && sha256sum *.zip | tee SHA256SUMS.txt)
+          (cd out && sha256sum *.zip)  # printed in the log; GitHub also shows each file's digest
           ls -l out
           echo "VERSION=${version}" >> "$GITHUB_ENV"
 
@@ -59,4 +59,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" out/* \
             --title "Printable files $VERSION" \
             --prerelease \
-            --notes "STL files, the assembly STEP and the print guide for the receiver tower and the transmitter node, one archive each. Pre-release: the parts have been modelled and checked in CAD (closed meshes, sizes) but **never printed or assembled**. Read PRINT_GUIDE.md in the archive first: material (PETG or ASA, not PLA), orientation, supports, screws and purchased parts. Check the archive against SHA256SUMS.txt."
+            --notes "STL files, the assembly STEP and the print guide for the receiver tower and the transmitter node, one archive each. Pre-release: the parts have been modelled and checked in CAD (closed meshes, sizes) but **never printed or assembled**. Read PRINT_GUIDE.md in the archive first: material (PETG or ASA, not PLA), orientation, supports, screws and purchased parts. After unpacking, check the files against the SHA256SUMS inside the archive."
