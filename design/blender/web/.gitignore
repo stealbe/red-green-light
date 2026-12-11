@@ -1,0 +1,4 @@
+_pylib/
+_work/*.glb
+_work/*.obj
+__pycache__/
