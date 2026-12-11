@@ -276,11 +276,8 @@ export const en = {
 
   // ---- landing page
   "landing.tagline": "R Team · “We see beyond the visible.”",
-  "landing.heroText":
-    "The classic game, refereed by Wi-Fi instead of a person or a camera. Players move on green and freeze on red; the radio channel notices who didn’t.",
   "landing.tryDemo": "Try the simulation",
   "landing.source": "Source code",
-  "landing.idea.title": "The idea",
   "landing.idea.1":
     "In traditional games a referee or cameras watch the players. That is hard to automate, can restrict movement and raises privacy questions. Wi-Fi sensing offers a contactless alternative: no phones, wristbands, cameras or personal sensors.",
   "landing.idea.2":
@@ -334,6 +331,107 @@ export const en = {
   "landing.footer":
     "Simulated data only; no claim about real-world sensing accuracy is made on this page. Hardware and accuracy results are reported separately.",
   "landing.pageTitle": "RED LIGHT / GREEN LIGHT — Wi-Fi sensing game",
+  "landing.nav.label": "Sections",
+  "landing.nav.product": "Product",
+  "landing.nav.demo": "Simulation",
+  "landing.nav.inside": "What’s inside",
+  "landing.nav.how": "How it works",
+
+  // ---- landing: product story (3D models of the two devices)
+  "story.label": "Product story",
+  "story.stage": "3D model of the receiver tower and the transmitter node",
+  "story.scroll": "Scroll: we take it apart down to the screw",
+  "story.light.label": "Lights",
+  "story.light.cycle": "Cycle",
+  "story.light.green": "Green",
+  "story.light.red": "Red",
+  "story.light.off": "Dark",
+  "story.off.title": "The 3D model is off",
+  "story.off.text":
+    "Pictures stand in for it to save power. Everything else on the page works the same.",
+  "story.off.enable": "Turn on the 3D model (Economy)",
+  "story.loading": "Loading the 3D models…",
+  "story.failed": "The 3D models could not be loaded; pictures are shown instead.",
+  "story.autoDegraded":
+    "The device could not keep up, so the 3D quality was lowered automatically.",
+  "story.poster.rx": "The receiver tower with a red and a green lens",
+  "story.poster.rxInside": "The receiver with its housing taken apart",
+  "story.poster.tx": "The transmitter node with its antenna",
+  "story.intro.kicker": "RLGL · hardware · CAD concept",
+  "story.intro.title": "A traffic light judged by Wi-Fi.",
+  "story.intro.text":
+    "The receiver tower shows the phase of the game and listens to the radio channel; the transmitter node creates that channel. Ready-made ESP32-S3 boards, a 3D-printed housing.",
+  "story.intro.chips": "CAD concept: not yet printed, assembled or measured",
+  "story.light.kicker": "01 / Light",
+  "story.light.title": "Red on top, green below",
+  "story.light.text":
+    "Like a real traffic light. Two Ø32 mm lenses with Fresnel rings sit behind half-moon visors that stick out 15 mm and keep the room light off the lenses.",
+  "story.light.metric": "Ø32 mm",
+  "story.light.metricNote": "each lens",
+  "story.light.chips": "visor 15 mm|Fresnel rings",
+  "story.shell.kicker": "02 / Housing",
+  "story.shell.title": "Printed in layers",
+  "story.shell.text":
+    "Visors, lenses, flanges and reflectors slide out of the front panel. The housing is printed in PETG or ASA with 5 mm walls and held together with self-tapping screws.",
+  "story.shell.metric": "78 × 54 × 165 mm",
+  "story.shell.metricNote": "receiver housing",
+  "story.shell.chips": "PETG / ASA|wall 5 mm|TPU feet",
+  "story.inside.kicker": "03 / Inside",
+  "story.inside.title": "One board, three cells, weight low",
+  "story.inside.text":
+    "With the housing off you see the ESP32-S3 board that measures the radio channel, the charge module, the LED board and the buzzer. Three 18650 cells sit at the bottom, which keeps the weight low.",
+  "story.inside.metric": "3 × 18650",
+  "story.inside.metricNote": "cells in parallel",
+  "story.inside.chips": "ESP32-S3|USB-C charging|buzzer",
+  "story.node.kicker": "04 / Transmitter",
+  "story.node.title": "A node on a single cell",
+  "story.node.text":
+    "The transmitter is one ESP32-S3 board with an external RP-SMA antenna, one 18650 cell and a charge module. A ring shows its role, and it stands on its own flat base.",
+  "story.node.metric": "46 × 32 mm",
+  "story.node.metricNote": "footprint",
+  "story.node.chips": "RP-SMA antenna|1 × 18650|≈ 6–18 h (estimate)",
+  "story.system.kicker": "05 / System",
+  "story.system.title": "A radio line across the finish",
+  "story.system.text":
+    "The transmitter sends about 100 packets a second and the receiver measures how the room changed each one. Anyone crossing the path between them changes the pattern. Distances in the picture are not to scale.",
+  "story.system.metric": "~100 / s",
+  "story.system.metricNote": "packets, ESP-NOW",
+  "story.system.chips": "3–6 m apart|simulation below",
+
+  // ---- landing: what's inside, and how it fits together
+  "inside.kicker": "What’s inside",
+  "inside.title": "Heavy at the bottom, light at the top",
+  "inside.lead":
+    "The lights are at the top and the cells at the bottom, so the weight sits low and the tower stays put.",
+  "inside.spec.1.label": "Receiver · size",
+  "inside.spec.1.value": "78 × 54 × 165 mm, 69 mm deep with the visors",
+  "inside.spec.2.label": "Transmitter · size",
+  "inside.spec.2.value": "46 × 32 mm footprint, 243 mm with the antenna",
+  "inside.spec.3.label": "Receiver · power",
+  "inside.spec.3.value": "3 × protected 18650 in parallel, charged over USB-C",
+  "inside.spec.4.label": "Receiver · light",
+  "inside.spec.4.value": "red and green 5 mm LEDs behind Ø32 mm lenses",
+  "inside.spec.5.label": "Boards",
+  "inside.spec.5.value": "ESP32-S3: one in the receiver, one in the transmitter",
+  "inside.spec.6.label": "Material",
+  "inside.spec.6.value": "PETG or ASA; not PLA, which softens next to the cells",
+  "inside.status.strong": "A CAD concept.",
+  "inside.status.text":
+    "Nothing here has been printed, assembled or measured yet. Sizes come from the CAD model; the run time is an estimate, and the light output of the optics has not been checked.",
+  "flow.title": "How it fits together",
+  "flow.tx": "Transmitter",
+  "flow.txSub": "ESP32-S3 · battery",
+  "flow.rx": "Receiver",
+  "flow.rxSub": "ESP32-S3 · measures CSI",
+  "flow.pc": "Host computer",
+  "flow.pcSub": "detector → game engine → dashboard",
+  "flow.lamp": "Lights and sound",
+  "flow.lampSub": "LED board and buzzer in the receiver",
+  "flow.link": "ESP-NOW · ~100 packets/s",
+  "flow.usbCsi": "USB · CSI, 921 600 baud",
+  "flow.usbCtl": "USB · commands",
+  "flow.note":
+    "The detector, the game and the dashboard run on the host computer. This page runs the same game in your browser on simulated data.",
 
   // ---- server errors (by API error code)
   "error.NETWORK_ERROR": "Cannot reach the server.",

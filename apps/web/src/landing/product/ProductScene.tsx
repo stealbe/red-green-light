@@ -1,0 +1,405 @@
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
+import {
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  Line,
+  LineDashedMaterial,
+  Mesh,
+  MeshBasicMaterial,
+  type MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  Object3D,
+  PMREMGenerator,
+  PlaneGeometry,
+  type PerspectiveCamera,
+  SphereGeometry,
+  Vector3,
+  type Material,
+  type PointLight,
+} from "three"
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
+import { FrameDriver } from "@/features/game/three/FrameDriver"
+import { PROFILES, SLOW_MS, type Quality } from "@/features/game/quality"
+import {
+  NODE_AWAY_X,
+  NODE_X,
+  RX_AWAY_X,
+  RX_PARTS,
+  lightState,
+  partProgress,
+  screwScale,
+  stageAt,
+  type LightMode,
+  type LightState,
+  type Stage,
+} from "./chapters"
+import { loadModel } from "./models"
+
+const GLOW: Record<LightState, string> = { green: "#22c55e", red: "#ef4444", off: "#000000" }
+
+/** A soft dark disc under a device: it is what makes the object stand on something. */
+function useShadowTexture(): CanvasTexture {
+  return useMemo(() => {
+    const size = 128
+    const canvas = document.createElement("canvas")
+    canvas.width = canvas.height = size
+    const ctx = canvas.getContext("2d")!
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+    g.addColorStop(0, "rgba(0,0,0,0.85)")
+    g.addColorStop(0.55, "rgba(0,0,0,0.35)")
+    g.addColorStop(1, "rgba(0,0,0,0)")
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, size, size)
+    return new CanvasTexture(canvas)
+  }, [])
+}
+
+function addShadow(device: Object3D, size: number, texture: CanvasTexture) {
+  const disc = new Mesh(
+    new PlaneGeometry(size, size),
+    new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+  )
+  disc.position.y = 0.0004
+  disc.rotation.x = -Math.PI / 2
+  disc.renderOrder = -1
+  device.add(disc)
+}
+
+/** Image based lighting from a built-in room: no file, no network. Full quality only. */
+function Environment() {
+  const gl = useThree((s) => s.gl)
+  const target = useMemo(() => {
+    const pmrem = new PMREMGenerator(gl)
+    const room = new RoomEnvironment()
+    const result = pmrem.fromScene(room, 0.04)
+    room.dispose()
+    pmrem.dispose()
+    return result
+  }, [gl])
+  useEffect(() => () => target.dispose(), [target])
+  return <primitive object={target.texture} attach="environment" />
+}
+
+interface Rig {
+  rx: Group
+  tx: Group
+  parts: { object: Object3D; base: Vector3; move: readonly [number, number, number]; from: 0 | 1 }[]
+  screws: Object3D[]
+  lenses: Record<"red" | "green", MeshStandardMaterial[]>
+  ring: MeshStandardMaterial[]
+  powerLed: MeshStandardMaterial[]
+  link: ReturnType<typeof createLink>
+}
+
+function materialsNamed(root: Object3D, name: string): MeshStandardMaterial[] {
+  const found = new Set<MeshStandardMaterial>()
+  root.traverse((o) => {
+    const material = (o as Mesh).material as Material | Material[] | undefined
+    for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+      if (m.name === name) found.add(m as MeshStandardMaterial)
+    }
+  })
+  return [...found]
+}
+
+function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
+  addShadow(rx, 0.3, shadow)
+  addShadow(tx, 0.17, shadow)
+  const parts: Rig["parts"] = []
+  for (const part of RX_PARTS) {
+    const object = rx.getObjectByName(part.name)
+    if (object)
+      parts.push({ object, base: object.position.clone(), move: part.move, from: part.from })
+  }
+  const screws: Object3D[] = []
+  const screwNode = rx.getObjectByName("fasteners")
+  screwNode?.traverse((o) => {
+    if (o !== screwNode) screws.push(o)
+  })
+  const lenses = {
+    red: materialsNamed(rx, "M_lens_red"),
+    green: materialsNamed(rx, "M_lens_green"),
+  }
+  for (const m of [...lenses.red, ...lenses.green]) m.depthWrite = false // blended, sorts behind
+  return {
+    rx,
+    tx,
+    parts,
+    screws,
+    lenses,
+    ring: materialsNamed(tx, "M_role_ring"),
+    powerLed: materialsNamed(tx, "M_led_power"),
+    link: createLink(),
+  }
+}
+
+/** The radio link: a dashed line from the transmitter's antenna to the receiver, with packets. */
+function createLink() {
+  const a = new Vector3(NODE_X, 0.236, 0)
+  const b = new Vector3(0.0, 0.158, 0.02)
+  const geometry = new BufferGeometry()
+  geometry.setAttribute("position", new Float32BufferAttribute([a.x, a.y, a.z, b.x, b.y, b.z], 3))
+  const material = new LineDashedMaterial({
+    color: "#7dd3fc",
+    dashSize: 0.008,
+    gapSize: 0.006,
+    transparent: true,
+    opacity: 0,
+  })
+  const line = new Line(geometry, material)
+  line.computeLineDistances()
+  line.frustumCulled = false
+  const dotGeometry = new SphereGeometry(0.0021, 10, 10)
+  const dots = Array.from({ length: 6 }, () => {
+    const m = new Mesh(dotGeometry, new MeshBasicMaterial({ color: "#38bdf8", transparent: true }))
+    m.frustumCulled = false
+    return m
+  })
+  const group = new Group()
+  group.add(line, ...dots)
+  group.visible = false
+  return { group, a, b, material, dots }
+}
+
+/** Moves the loaded objects for one frame (plain three.js objects, outside React's rules). */
+function animateRig(rig: Rig, now: Stage, lens: { red: number; green: number }, time: number) {
+  // An unlit lens is dark and nearly opaque (otherwise the silver reflector shows through and it
+  // looks frosted white); a lit one is tinted, translucent and glowing.
+  for (const [materials, on] of [
+    [rig.lenses.red, lens.red],
+    [rig.lenses.green, lens.green],
+  ] as const) {
+    for (const m of materials) {
+      m.emissiveIntensity = 0.04 + 0.85 * on
+      // dim the lens' own tint (red / green); do not replace it with grey
+      const tint = (m.userData.tint ??= m.color.clone()) as Color
+      m.color.copy(tint).multiplyScalar(0.3 + 0.7 * on)
+      m.opacity = 0.97 - 0.19 * on
+      // A glossy lens mirrors the bright "room" and turns white: keep it satin and low on glare.
+      const glass = m as MeshPhysicalMaterial
+      glass.clearcoat = 0.08
+      glass.roughness = 0.45
+      glass.specularIntensity = 0.3
+    }
+  }
+
+  for (const p of rig.parts) {
+    const t = partProgress(p, now.explode)
+    p.object.position.set(
+      p.base.x + p.move[0] * t,
+      p.base.y + p.move[1] * t,
+      p.base.z + p.move[2] * t,
+    )
+  }
+  const sScale = screwScale(now.explode)
+  for (const screw of rig.screws) screw.visible = sScale > 0.02
+
+  rig.rx.position.x = -RX_AWAY_X * now.rxAway
+  rig.tx.position.x = NODE_AWAY_X + (NODE_X - NODE_AWAY_X) * Math.min(1, now.node)
+  rig.tx.visible = now.node > 0.002
+
+  // role ring breathes while the radio link is up; the power LED blinks slowly
+  const pulse = 0.55 + 0.45 * Math.sin(time * 5)
+  for (const m of rig.ring) m.emissiveIntensity = 0.5 + now.link * 1.6 * pulse
+  for (const m of rig.powerLed) {
+    m.emissiveIntensity = 1.2 + 2.4 * (Math.sin(time * 2.2) > 0.2 ? 1 : 0)
+  }
+
+  // the radio link: dashed line plus packets running along it
+  const { link } = rig
+  link.group.visible = now.link > 0.01
+  link.material.opacity = now.link * 0.9
+  link.dots.forEach((dot, i) => {
+    const f = (time * 0.45 + i / link.dots.length) % 1
+    dot.position.lerpVectors(link.a, link.b, f)
+    ;(dot.material as MeshBasicMaterial).opacity = now.link * Math.sin(Math.PI * f)
+  })
+}
+
+const damp = (current: number, target: number, rate: number, dt: number) =>
+  current + (target - current) * (1 - Math.exp(-rate * dt))
+
+/**
+ * Keeps the model out from under the text: to the right of the card on a wide screen, in the upper
+ * part of the picture on a narrow one. A view offset moves the picture without moving the camera.
+ */
+function Framing() {
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  useEffect(() => {
+    const cam = camera as PerspectiveCamera
+    const wide = size.width >= 900
+    cam.setViewOffset(
+      size.width,
+      size.height,
+      wide ? -size.width * 0.17 : 0,
+      wide ? 0 : size.height * 0.16,
+      size.width,
+      size.height,
+    )
+    return () => cam.clearViewOffset()
+  }, [camera, size.width, size.height])
+  return null
+}
+
+function Devices({
+  progressRef,
+  lightRef,
+  onLight,
+  quality,
+  onReady,
+  onError,
+}: {
+  progressRef: MutableRefObject<number>
+  lightRef: MutableRefObject<LightMode>
+  onLight: (state: LightState) => void
+  quality: Exclude<Quality, "off">
+  onReady: () => void
+  onError: () => void
+}) {
+  const camera = useThree((s) => s.camera)
+  const shadow = useShadowTexture()
+  const [rig, setRig] = useState<Rig | null>(null)
+  const rigRef = useRef<Rig | null>(null) // the same object, for the frame loop
+  const glowLight = useRef<PointLight>(null)
+  const stage = useRef<Stage | null>(null)
+  const lens = useRef({ red: 0, green: 0 })
+  const rich = PROFILES[quality].richLighting
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([loadModel("rx"), loadModel("tx")])
+      .then(([rx, tx]) => {
+        if (cancelled) return
+        const built = buildRig(rx, tx, shadow)
+        rigRef.current = built
+        setRig(built)
+        onReady()
+      })
+      .catch(() => !cancelled && onError())
+    return () => {
+      cancelled = true
+    }
+  }, [onReady, onError, shadow])
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.1)
+    const target = stageAt(progressRef.current)
+    const s = stage.current
+    if (!s) {
+      stage.current = { ...target }
+    } else {
+      const k = 6.5
+      stage.current = {
+        camera: [
+          damp(s.camera[0], target.camera[0], k, dt),
+          damp(s.camera[1], target.camera[1], k, dt),
+          damp(s.camera[2], target.camera[2], k, dt),
+        ],
+        look: [
+          damp(s.look[0], target.look[0], k, dt),
+          damp(s.look[1], target.look[1], k, dt),
+          damp(s.look[2], target.look[2], k, dt),
+        ],
+        explode: damp(s.explode, target.explode, k, dt),
+        node: damp(s.node, target.node, k, dt),
+        link: damp(s.link, target.link, k, dt),
+        rxAway: damp(s.rxAway, target.rxAway, k, dt),
+      }
+    }
+    const now = stage.current!
+    // a narrow (portrait) screen needs the camera further back to fit the same picture
+    const aspect = state.size.width / state.size.height
+    const fit = 1 + Math.max(0, 1.25 - aspect) * 1.15
+    camera.position.set(
+      now.look[0] + (now.camera[0] - now.look[0]) * fit,
+      now.look[1] + (now.camera[1] - now.look[1]) * fit,
+      now.look[2] + (now.camera[2] - now.look[2]) * fit,
+    )
+    camera.lookAt(...now.look)
+
+    const time = state.clock.elapsedTime
+    const light = lightState(lightRef.current, time)
+    onLight(light)
+
+    // lenses glow towards the state of the light, with a short fade
+    lens.current.red = damp(lens.current.red, light === "red" ? 1 : 0, 14, dt)
+    lens.current.green = damp(lens.current.green, light === "green" ? 1 : 0, 14, dt)
+    if (rigRef.current) animateRig(rigRef.current, now, lens.current, time)
+
+    // a coloured glow in front of the lit lens (full quality only)
+    const glow = glowLight.current
+    if (glow) {
+      const lit = light === "off" ? "off" : light
+      glow.color.set(new Color(GLOW[lit]))
+      glow.intensity = lit === "off" ? 0 : 0.12
+      glow.position.set(0, lit === "red" ? 0.117 : 0.05, 0.1 + now.explode * 0.1)
+    }
+  })
+
+  return (
+    <>
+      {rich && <pointLight ref={glowLight} distance={0.5} decay={1.6} />}
+      {rig && <primitive object={rig.rx} />}
+      {rig && <primitive object={rig.tx} />}
+      {rig && <primitive object={rig.link.group} />}
+    </>
+  )
+}
+
+export default function ProductScene({
+  progressRef,
+  lightRef,
+  onLight,
+  quality,
+  onSlow,
+  onReady,
+  onError,
+}: {
+  progressRef: MutableRefObject<number>
+  lightRef: MutableRefObject<LightMode>
+  /** Called every frame with what the lights show (for the glow behind the canvas). */
+  onLight: (state: LightState) => void
+  quality: Exclude<Quality, "off">
+  onSlow: () => void
+  onReady: () => void
+  onError: () => void
+}) {
+  const profile = PROFILES[quality]
+  return (
+    <Canvas
+      // Antialiasing cannot change once the context exists: a new quality is a new canvas.
+      key={quality}
+      data-testid="product-canvas"
+      frameloop="demand"
+      camera={{ fov: 30, near: 0.02, far: 6, position: [0.2, 0.15, 0.44] }}
+      dpr={profile.dpr}
+      gl={{ antialias: profile.antialias, alpha: true, powerPreference: "default" }}
+      onCreated={({ gl, scene }) => {
+        gl.toneMapping = NeutralToneMapping
+        gl.setClearColor(0x000000, 0)
+        scene.environmentIntensity = 0.55
+      }}
+    >
+      <FrameDriver fps={profile.fps} slowMs={SLOW_MS[quality]} onSlow={onSlow} />
+      {profile.richLighting && <Environment />}
+      <hemisphereLight args={["#cbd5e1", "#1b1b22", profile.richLighting ? 0.35 : 1.1]} />
+      <directionalLight position={[0.6, 0.8, 1.0]} intensity={profile.richLighting ? 1.7 : 2.0} />
+      <directionalLight position={[-0.8, 0.4, -0.6]} intensity={0.9} color="#93c5fd" />
+      <Framing />
+      <Devices
+        progressRef={progressRef}
+        lightRef={lightRef}
+        onLight={onLight}
+        quality={quality}
+        onReady={onReady}
+        onError={onError}
+      />
+    </Canvas>
+  )
+}

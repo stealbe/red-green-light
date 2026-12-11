@@ -31,7 +31,7 @@ async function setTimings(
 async function openLanding(page: Page) {
   await page.goto("./")
   await expect(
-    page.getByRole("heading", { name: "RED LIGHT / GREEN LIGHT", level: 1 }),
+    page.getByRole("heading", { name: "A traffic light judged by Wi-Fi.", level: 1 }),
   ).toBeVisible()
   await expect(page.getByText("Live", { exact: true })).toBeVisible() // the in-page simulator
 }
@@ -59,7 +59,10 @@ test("is static: no request leaves the page and no WebSocket is opened", async (
   await expect(page.getByTestId("field-canvas")).toBeVisible() // lazy 3D chunk loaded too
   await expect(page.getByTestId("csi-waterfall")).toBeVisible()
 
-  const foreign = requests.filter((url) => !url.startsWith(origin) && !url.startsWith("data:"))
+  // data: and blob: are not the network: the 3D models' textures are unpacked into blob: URLs
+  const foreign = requests.filter(
+    (url) => !url.startsWith(origin) && !url.startsWith("data:") && !url.startsWith("blob:"),
+  )
   expect(foreign).toEqual([])
   expect(requests.filter((url) => /\/(api|ws)\//.test(new URL(url).pathname))).toEqual([])
   expect(sockets).toEqual([])

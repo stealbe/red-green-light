@@ -87,6 +87,39 @@ times a second without releasing them) before, constant at 215 after; main-threa
 Those measurements came from throw-away scripts that are not in the repository; the e2e test
 `quality.spec.ts` only checks that a scrolled-away scene issues no draw calls.
 
+## The product story and the 3D models (`src/landing/product`)
+
+The top of the page is a tall section with a picture that stays on screen while six chapters change
+with the scroll: the receiver tower, its lenses, the housing coming apart, the inside, the
+transmitter node, and the radio link between the two. The scroll only writes a number (0..1) into a
+ref; `chapters.ts` turns it into a camera pose, an "explode" amount and so on (pure functions, tested
+in `chapters.test.ts`), and the scene follows on its own frame loop. React state changes once per
+chapter, not per frame.
+
+* **Models.** `rlgl_rx.glb` (the receiver tower) and `rlgl_tx.glb` (the transmitter node) come from the
+  CAD export in `design/blender/web` (7.1 and 4.2 MB, 184 k and 103 k triangles). They are recompressed
+  for the page without touching the scene graph (the page moves parts by their node names): `dedup`,
+  `prune`, `webp` (textures) and `meshopt --level high` of `@gltf-transform/cli` (needs `sharp` and
+  `meshoptimizer`). Result: 1.8 and 1.0 MB in `apps/web/landing/public/models`. The meshopt decoder is
+  bundled with the page and the textures are unpacked into `blob:` URLs, so the page still makes no
+  request to anything but its own origin (the e2e test allows `data:` and `blob:` and nothing else).
+* **Pictures instead of 3D.** `rx_hero`, `rx_inside` and `tx_hero` (WebP, 8 to 22 KB) are the CAD
+  renders. They stand in while the models load, when 3D quality is *Off* (a weak device, data saver,
+  reduced motion) and when a model cannot be loaded; the page says so in the last case.
+* **Quality.** The scene uses the same switch, frame limiter, off-screen pause and automatic
+  step-down as the demo field (`features/game/three/FrameDriver.tsx` is shared). *Economy* drops the
+  image-based lighting and the coloured glow.
+* **Lights.** The lenses are driven through their own materials (`M_lens_red`, `M_lens_green`): the
+  tint is dimmed and the glow raised, never replaced. An unlit lens is dark and almost opaque.
+* **Where the facts come from.** The texts use the final print guides in `design/print` (one ESP32-S3
+  in the receiver, three protected 18650 cells in parallel, PETG or ASA, 78 × 54 × 165 mm) and the
+  sizes measured on the models. The older `RLGL_Tower_parameters.md` (two cells, about 380 g, tipping
+  angles) is superseded, so those figures are deliberately not shown. Every device figure on the page is
+  marked as a CAD value or an estimate, and the hero says nothing is printed, assembled or measured.
+
+Not checked: how it looks and runs on a real GPU or a phone. All pictures and timings so far are
+from headless Chromium with software rendering.
+
 ## What it proves and what it does not
 
 It proves that the explanation is coherent and that the game logic reacts to a detector's decisions

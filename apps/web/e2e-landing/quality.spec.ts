@@ -15,6 +15,11 @@ test("a weak device starts with the 3D scene off, warned, and the demo still wor
   await expect(page.getByTestId("field-canvas")).toHaveCount(0) // no WebGL context at all
   await expect(page.getByTestId("quality-bar")).toContainText("drains the battery")
 
+  // the product story stands on pictures instead of the 3D models, and offers to turn them on
+  await expect(page.getByTestId("product-canvas")).toHaveCount(0)
+  await expect(page.getByTestId("product-poster")).toBeVisible()
+  await expect(page.getByTestId("story-enable-3d")).toBeVisible()
+
   // everything except the 3D picture keeps working
   await expect(page.getByTestId("csi-calibrating")).toBeHidden({ timeout: 10_000 })
   await page.getByRole("button", { name: "Start round" }).click()
@@ -24,6 +29,7 @@ test("a weak device starts with the 3D scene off, warned, and the demo still wor
   // the visitor can opt in (economy mode first)
   await page.getByRole("button", { name: "Turn on the 3D scene (Economy)" }).click()
   await expect(page.getByTestId("field-canvas")).toBeVisible()
+  await expect(page.getByTestId("product-canvas")).toBeVisible() // the same switch drives both
   await expect(page.getByRole("button", { name: "Economy" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -80,8 +86,21 @@ test("the scene stops rendering while it is scrolled out of view", async ({ page
   await page.waitForTimeout(1500)
   expect(await draws()).toBeGreaterThan(0) // visible: it renders
 
-  await page.keyboard.press("Home") // the demo is far below the first screen
-  await page.waitForTimeout(500)
+  // Neither 3D picture is on screen in the "What's inside" section: the product story (a
+  // sticky stage) is above, the demo field is above too.
+  await page.evaluate("document.getElementById('inside').scrollIntoView()")
+  // Frames that were already queued may still land (software GL is slow): wait until the drawing
+  // dies down, then require that it stays dead.
+  await expect
+    .poll(
+      async () => {
+        const start = await draws()
+        await page.waitForTimeout(700)
+        return (await draws()) - start
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(0)
   const before = await draws()
   await page.waitForTimeout(1500)
   expect((await draws()) - before).toBe(0) // out of view: not a single draw call
