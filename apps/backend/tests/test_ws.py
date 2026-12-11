@@ -4,15 +4,28 @@ from fastapi.testclient import TestClient
 from main import create_app
 
 
-@pytest.fixture
-def api(make_coordinator):
-    coordinator = make_coordinator(heartbeat_interval_s=0.05)
+def _client(coordinator):
     with TestClient(create_app(coordinator, with_device=False)) as client:
         client.coordinator = coordinator
         yield client
 
 
-def test_snapshot_first_then_ordered_events(api):
+@pytest.fixture
+def api(make_coordinator):
+    """Heartbeats every 50 ms: for the tests that are about the heartbeat."""
+    yield from _client(make_coordinator(heartbeat_interval_s=0.05))
+
+
+@pytest.fixture
+def quiet_api(make_coordinator):
+    """No heartbeat during a test. A heartbeat may arrive at any moment by contract, so a test that
+    checks the order of the *game* events must not share the wire with one (on a slow runner 50 ms
+    pass between two reads)."""
+    yield from _client(make_coordinator(heartbeat_interval_s=300))
+
+
+def test_snapshot_first_then_ordered_events(quiet_api):
+    api = quiet_api
     with api.websocket_connect("/ws/events") as ws:
         snapshot = ws.receive_json()
         assert snapshot["type"] == "system.snapshot"
