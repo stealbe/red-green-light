@@ -45,4 +45,4 @@ panel; that part is outside this v0 kit and not specified here.
 
 * No custom PCB. If a distribution board is ever drawn, it is power + connectors only.
 * No soldered microcontroller or RF module; only ready boards.
-* No enclosure yet: CAD starts after the first physical measurements.
+* Enclosure: CAD and printable files are in [design/](../../design/README.md) (two devices, each with its own guide listing the printed parts, screws and purchased parts: [receiver tower](../../design/print/receiver/PRINT_GUIDE.md) and [transmitter node](../../design/print/transmitter/PRINT_GUIDE.md)). The receiver enclosure was designed around a different electronics set than the lines above (YD-ESP32-S3 board, IP5306 USB-C charger module, 3 x 18650 in Keystone 1042 holders, 12x9.5 buzzer, PCM12 slide switch); the transmitter node holds one YD-ESP32-S3 board with an external antenna (57.15 x 27.94 mm; the BOM line above names the original DevKitC-1, 62.74 x 25.4 mm, which is a different board), one 18650 with protection and an IP5306 USB-C charger module (20 x 25 mm) charged through a rear USB-C socket. Reconcile the two lists before the first build.

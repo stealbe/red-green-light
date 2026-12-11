@@ -147,4 +147,4 @@ format to detector (including serial and UDP sources). Firmware builds in CI for
 ESP32-C5.
 
 Not yet done: measurements on real boards (frame rate, detection quality), individual tracking and
-positioning on real data, and the enclosure. Roadmap: [docs/implementation.md](docs/implementation.md).
+positioning on real data, and a physical build of the enclosure (the CAD model and the printable STL are ready, see [design/](design/README.md); nothing is printed or assembled yet). Roadmap: [docs/implementation.md](docs/implementation.md).

@@ -7,7 +7,7 @@ scratch. A person should be able to:
 
 1. open the BOM ([bom.md](bom.md));
 2. buy the parts from several shops;
-3. print (or order) the enclosure (not started: CAD is a later step);
+3. print the enclosure (CAD and print files: [design/](../../design/README.md), guides: [receiver tower](../../design/print/receiver/PRINT_GUIDE.md) and [transmitter node](../../design/print/transmitter/PRINT_GUIDE.md); both modelled and checked in CAD, **not printed or assembled yet**);
 4. connect the modules by the diagram ([wiring.md](wiring.md));
 5. flash the firmware ([firmware/esp32-csi](../../firmware/esp32-csi/README.md));
 6. get a working device.
@@ -36,5 +36,5 @@ scratch. A person should be able to:
 
 ## Status
 
-Nothing here has been assembled or measured. Firmware is built in CI only. Specifications that
+Nothing here has been assembled or measured. The enclosure is a finished CAD model with printable STL files, but no part has been printed yet. Firmware is built in CI only. Specifications that
 depend on a physical test (range, room size, antenna placement) are open until the first build.
