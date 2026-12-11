@@ -29,7 +29,7 @@ jobs:
       - name: Pack one archive per device
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME}"
+          version="${GITHUB_REF_NAME#print-}"   # tag print-v0.1.0 -> v0.1.0
           [ "${GITHUB_REF_TYPE}" = tag ] || version="dev-${GITHUB_SHA::7}"
           mkdir -p out
           for device in receiver transmitter; do
