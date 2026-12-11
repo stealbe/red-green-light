@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1040" viewBox="0 0 1560 1040"><rect width="1560" height="1040" fill="#09090b"/>
+<text x="30.0" y="40.0" font-size="20" text-anchor="start" fill="#fafafa" font-weight="700" font-family="Segoe UI,Arial">RLGL tower enclosure - dimensioned layout sheet (concept, mm)</text>
+<text x="30.0" y="62.0" font-size="12" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">Body 90 x 62 x 190, vertical corner radius 12, edge bevel 4. Dashed = real components inside. Not a final CAD: for approval before modelling.</text>
+<rect x="165.0" y="150.0" width="180.0" height="108.0" rx="18" fill="#27272a" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="201.0" y="186.0" width="108.0" height="72.0" rx="8" fill="#09090b" stroke="#52525b" stroke-width="1"/>
+<rect x="120.0" y="252.0" width="270.0" height="570.0" rx="6" fill="#18181b" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="150.0" y="822.0" width="48.0" height="30.0" rx="3" fill="#3f3f46" stroke="#a1a1aa" stroke-width="1"/>
+<rect x="312.0" y="822.0" width="48.0" height="30.0" rx="3" fill="#3f3f46" stroke="#a1a1aa" stroke-width="1"/>
+<circle cx="255.0" cy="648.0" r="78.0" fill="none" stroke="#52525b" stroke-width="2"/>
+<circle cx="255.0" cy="648.0" r="60.0" fill="#22c55e" fill-opacity="0.75" stroke="#fafafa" stroke-width="1"/>
+<circle cx="255.0" cy="438.0" r="78.0" fill="none" stroke="#52525b" stroke-width="2"/>
+<circle cx="255.0" cy="438.0" r="60.0" fill="#ef4444" fill-opacity="0.75" stroke="#fafafa" stroke-width="1"/>
+<rect x="159.0" y="594.0" width="84.0" height="192.0" rx="0" fill="none" stroke="#71717a" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="201.0" y="690.0" font-size="10" text-anchor="middle" fill="#c084fc" font-weight="400" font-family="Segoe UI,Arial">RX</text>
+<rect x="267.0" y="600.0" width="84.0" height="186.0" rx="0" fill="none" stroke="#71717a" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="309.0" y="690.0" font-size="10" text-anchor="middle" fill="#38bdf8" font-weight="400" font-family="Segoe UI,Arial">CTRL</text>
+<rect x="176.1" y="540.0" width="61.8" height="258.0" rx="0" fill="none" stroke="#71717a" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="272.1" y="540.0" width="61.8" height="258.0" rx="0" fill="none" stroke="#71717a" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="207.0" y="552.0" font-size="9" text-anchor="middle" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">18650</text>
+<text x="303.0" y="552.0" font-size="9" text-anchor="middle" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">18650</text>
+<rect x="225.0" y="420.0" width="60.0" height="102.0" rx="0" fill="none" stroke="#71717a" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="255.0" y="468.0" font-size="9" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">PWR</text>
+<circle cx="255.0" cy="306.0" r="18.0" fill="none" stroke="#71717a" stroke-dasharray="4 3"/>
+<text x="255.0" y="276.0" font-size="9" text-anchor="middle" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">buzzer</text>
+<text x="255.0" y="864.0" font-size="13" text-anchor="middle" fill="#fafafa" font-weight="700" font-family="Segoe UI,Arial">FRONT</text>
+<line x1="120.0" y1="874.0" x2="390.0" y2="874.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="120.0" y1="870.0" x2="120.0" y2="878.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="390.0" y1="870.0" x2="390.0" y2="878.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="255.0" y="869.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">90</text>
+<line x1="94.0" y1="150.0" x2="94.0" y2="822.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="90.0" y1="150.0" x2="98.0" y2="150.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="90.0" y1="822.0" x2="98.0" y2="822.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="88.0" y="486.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-family="Segoe UI,Arial" transform="rotate(-90 88.0 486.0)">224</text>
+<line x1="420.0" y1="252.0" x2="420.0" y2="822.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="416.0" y1="252.0" x2="424.0" y2="252.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="416.0" y1="822.0" x2="424.0" y2="822.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="414.0" y="537.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-family="Segoe UI,Arial" transform="rotate(-90 414.0 537.0)">190</text>
+<line x1="448.0" y1="438.0" x2="448.0" y2="648.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="444.0" y1="438.0" x2="452.0" y2="438.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="444.0" y1="648.0" x2="452.0" y2="648.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="442.0" y="543.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-family="Segoe UI,Arial" transform="rotate(-90 442.0 543.0)">70 pitch</text>
+<line x1="476.0" y1="150.0" x2="476.0" y2="252.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="472.0" y1="150.0" x2="480.0" y2="150.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="472.0" y1="252.0" x2="480.0" y2="252.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="470.0" y="201.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-family="Segoe UI,Arial" transform="rotate(-90 470.0 201.0)">34 handle</text>
+<text x="367.0" y="434.0" font-size="10" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">hood OD 52</text>
+<text x="323.0" y="442.0" font-size="10" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">lens 40</text>
+<rect x="640.0" y="252.0" width="186.0" height="570.0" rx="6" fill="#18181b" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="670.0" y="150.0" width="132.0" height="108.0" rx="14" fill="#27272a" stroke="#a1a1aa"/>
+<rect x="658.0" y="822.0" width="42.0" height="30.0" rx="3" fill="#3f3f46" stroke="#a1a1aa"/>
+<rect x="766.0" y="822.0" width="42.0" height="30.0" rx="3" fill="#3f3f46" stroke="#a1a1aa"/>
+<rect x="640.0" y="270.0" width="9.0" height="534.0" rx="0" fill="#1f2937" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="649.0" y="270.0" width="16.2" height="534.0" rx="0" fill="#0b1b12" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="665.2" y="270.0" width="61.8" height="534.0" rx="0" fill="#2a2a2f" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="727.0" y="270.0" width="4.2" height="534.0" rx="0" fill="#0b1b12" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="731.2" y="270.0" width="36.0" height="534.0" rx="0" fill="#1b1030" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="767.2" y="270.0" width="4.8" height="534.0" rx="0" fill="#3a2a05" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="772.0" y="270.0" width="45.0" height="534.0" rx="0" fill="#0f2a1c" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="817.0" y="270.0" width="9.0" height="534.0" rx="0" fill="#1f2937" fill-opacity="0.55" stroke="#3f3f46" stroke-width="0.6"/>
+<rect x="826.0" y="570.0" width="114.0" height="84.0" rx="10" fill="#0a0a0a" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="826.0" y="588.0" width="11.0" height="120.0" rx="8" fill="#22c55e" fill-opacity="0.8" stroke="#fafafa" stroke-width="1"/>
+<rect x="826.0" y="360.0" width="114.0" height="84.0" rx="10" fill="#0a0a0a" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="826.0" y="378.0" width="11.0" height="120.0" rx="8" fill="#ef4444" fill-opacity="0.8" stroke="#fafafa" stroke-width="1"/>
+<text x="733.0" y="864.0" font-size="13" text-anchor="middle" fill="#fafafa" font-weight="700" font-family="Segoe UI,Arial">SIDE (front to the right)</text>
+<line x1="640.0" y1="874.0" x2="826.0" y2="874.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="640.0" y1="870.0" x2="640.0" y2="878.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="826.0" y1="870.0" x2="826.0" y2="878.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="733.0" y="869.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">62</text>
+<line x1="826.0" y1="348.0" x2="940.0" y2="348.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="826.0" y1="344.0" x2="826.0" y2="352.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="940.0" y1="344.0" x2="940.0" y2="352.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="883.0" y="343.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">38 hood</text>
+<line x1="640.0" y1="908.0" x2="940.0" y2="908.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="640.0" y1="904.0" x2="640.0" y2="912.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="940.0" y1="904.0" x2="940.0" y2="912.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="790.0" y="903.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">100 total depth with hoods</text>
+<text x="656.5" y="258.0" font-size="8" text-anchor="middle" fill="#e4e4e7" font-weight="400" font-family="Segoe UI,Arial"></text>
+<text x="696.1" y="228.0" font-size="10" text-anchor="middle" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">batteries</text>
+<text x="749.2" y="228.0" font-size="10" text-anchor="middle" fill="#c084fc" font-weight="400" font-family="Segoe UI,Arial">boards</text>
+<text x="794.5" y="228.0" font-size="10" text-anchor="middle" fill="#22c55e" font-weight="400" font-family="Segoe UI,Arial">LED+lens</text>
+<rect x="1065.0" y="150.0" width="180.0" height="108.0" rx="18" fill="#27272a" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="1020.0" y="252.0" width="270.0" height="570.0" rx="6" fill="#18181b" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="1050.0" y="822.0" width="48.0" height="30.0" rx="3" fill="#3f3f46" stroke="#a1a1aa"/>
+<rect x="1212.0" y="822.0" width="48.0" height="30.0" rx="3" fill="#3f3f46" stroke="#a1a1aa"/>
+<rect x="1140.0" y="486.0" width="30.0" height="13.5" rx="2" fill="#000" stroke="#f59e0b" stroke-width="1"/>
+<text x="1155.0" y="480.0" font-size="9" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">charge micro-USB</text>
+<rect x="1194.0" y="450.0" width="36.0" height="18.0" rx="3" fill="#000" stroke="#f59e0b" stroke-width="1"/>
+<text x="1212.0" y="444.0" font-size="9" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">power slide</text>
+<rect x="1110.0" y="624.0" width="6.6" height="102.0" rx="3" fill="#000" stroke="#52525b" stroke-width="0.6"/>
+<rect x="1134.0" y="624.0" width="6.6" height="102.0" rx="3" fill="#000" stroke="#52525b" stroke-width="0.6"/>
+<rect x="1158.0" y="624.0" width="6.6" height="102.0" rx="3" fill="#000" stroke="#52525b" stroke-width="0.6"/>
+<rect x="1182.0" y="624.0" width="6.6" height="102.0" rx="3" fill="#000" stroke="#52525b" stroke-width="0.6"/>
+<text x="1155.0" y="732.0" font-size="9" text-anchor="middle" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">vent slots / status LEDs</text>
+<text x="1155.0" y="864.0" font-size="13" text-anchor="middle" fill="#fafafa" font-weight="700" font-family="Segoe UI,Arial">REAR (USB cables leave from underside)</text>
+<line x1="1020.0" y1="874.0" x2="1290.0" y2="874.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="1020.0" y1="870.0" x2="1020.0" y2="878.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="1290.0" y1="870.0" x2="1290.0" y2="878.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="1155.0" y="869.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">90</text>
+<rect x="120.0" y="834.0" width="270.0" height="186.0" rx="36.0" fill="#18181b" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="177.0" y="720.0" width="156.0" height="118.0" rx="16" fill="#0a0a0a" stroke="#a1a1aa" stroke-width="1.5"/>
+<rect x="165.0" y="858.0" width="180.0" height="42.0" rx="6" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+<circle cx="255.0" cy="948.0" r="6.0" fill="#000" stroke="#a1a1aa"/>
+<circle cx="267.6" cy="948.0" r="3.3" fill="#000" stroke="#a1a1aa" stroke-width="0.6"/>
+<circle cx="261.3" cy="937.1" r="3.3" fill="#000" stroke="#a1a1aa" stroke-width="0.6"/>
+<circle cx="248.7" cy="937.1" r="3.3" fill="#000" stroke="#a1a1aa" stroke-width="0.6"/>
+<circle cx="242.4" cy="948.0" r="3.3" fill="#000" stroke="#a1a1aa" stroke-width="0.6"/>
+<circle cx="248.7" cy="958.9" r="3.3" fill="#000" stroke="#a1a1aa" stroke-width="0.6"/>
+<circle cx="261.3" cy="958.9" r="3.3" fill="#000" stroke="#a1a1aa" stroke-width="0.6"/>
+<text x="255.0" y="1048.0" font-size="12" text-anchor="middle" fill="#fafafa" font-weight="700" font-family="Segoe UI,Arial">TOP: buzzer grille + handle seats (amber)</text>
+<line x1="120.0" y1="1028.0" x2="390.0" y2="1028.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="120.0" y1="1024.0" x2="120.0" y2="1032.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="390.0" y1="1024.0" x2="390.0" y2="1032.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="255.0" y="1023.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-weight="400" font-family="Segoe UI,Arial">90</text>
+<line x1="96.0" y1="720.0" x2="96.0" y2="1020.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="92.0" y1="720.0" x2="100.0" y2="720.0" stroke="#f59e0b" stroke-width="1"/>
+<line x1="92.0" y1="1020.0" x2="100.0" y2="1020.0" stroke="#f59e0b" stroke-width="1"/>
+<text x="90.0" y="870.0" font-size="11" text-anchor="middle" fill="#f59e0b" font-family="Segoe UI,Arial" transform="rotate(-90 90.0 870.0)">100</text>
+<text x="640.0" y="700.0" font-size="13" text-anchor="start" fill="#fafafa" font-weight="700" font-family="Segoe UI,Arial">Zones inside (front to rear, 62 mm deep)</text>
+<text x="640.0" y="724.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">0-3 front wall (lens windows)</text>
+<text x="640.0" y="744.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">3-18 LED + diffuser lens (LED 5 mm, length 12)</text>
+<text x="640.0" y="764.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">18-20 LED carrier PCB 1.6 + clearance</text>
+<text x="640.0" y="784.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">20-33 RX + CTRL boards, pins forward, parts to rear (28 x 64 each)</text>
+<text x="640.0" y="804.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">33-55 2 x 18650 in holders (21 x 86), module PCB above them</text>
+<text x="640.0" y="824.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">55-62 rear clearance + wall 3</text>
+<text x="640.0" y="844.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">Hoods: 52 mm ring, 38 mm projection, upper 200 deg only</text>
+<text x="640.0" y="864.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">USB-C / micro-USB leave from the underside, feet 10 mm + cable groove (open decision)</text>
+<text x="640.0" y="910.0" font-size="11" text-anchor="start" fill="#a1a1aa" font-weight="400" font-family="Segoe UI,Arial">Colour: graphite #26272b body, #343539 lid, amber #f59e0b accents, red #ef4444 / green #22c55e lenses</text>
+</svg>

@@ -14,6 +14,16 @@ const sources = {
   }),
 
   ...import.meta.glob<string>("./*.{ts,tsx}", { eager: true, query: "?raw", import: "default" }),
+  ...import.meta.glob<string>("./product/*.{ts,tsx}", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  }),
+  ...import.meta.glob<string>("../features/game/three/*.{ts,tsx}", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  }),
   ...import.meta.glob<string>("../../landing/*.tsx", {
     eager: true,
     query: "?raw",

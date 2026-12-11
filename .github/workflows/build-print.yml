@@ -1,0 +1,54 @@
+name: Build print kit
+
+# Checks the printable files and packs one archive per device (STL, assembly STEP, the print guide,
+# a README, checksums). It does not publish anything: the release workflow (release.yml) calls this
+# one and attaches the archives to the release. Run by hand (workflow_dispatch) to get them as a
+# workflow artifact. Every change to the files is also checked on its own by print-check.yml.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version used in file names, e.g. v0.1.0"
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Check and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the printable files
+        run: python3 tools/check_print_files.py design/print --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack one archive per device
+        run: |
+          set -euo pipefail
+          version="${VERSION:-dev-${GITHUB_SHA::7}}"
+          mkdir -p out
+          for device in receiver transmitter; do
+            name="rlgl-${device}-print-${version}"
+            stage="pack/${name}"
+            mkdir -p "$stage"
+            cp design/print/${device}/*.stl design/print/${device}/*.step design/print/${device}/PRINT_GUIDE.md "$stage/"
+            sed -e "s/@DEVICE@/${device}/g" -e "s/@VERSION@/${version}/g" -e "s/@COMMIT@/${GITHUB_SHA}/g" \
+              tools/print_release_README.md > "$stage/README.md"
+            (cd "$stage" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+            (cd pack && zip -qr "../out/${name}.zip" "${name}")
+          done
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-print
+          path: out/*.zip
+          if-no-files-found: error

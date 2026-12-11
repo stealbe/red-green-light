@@ -1,0 +1,81 @@
+name: Release
+
+# One release = one kit: the firmware for the boards and the files for printing both devices.
+#   git tag v0.1.0 && git push origin v0.1.0
+# The tag builds both parts (build-firmware.yml, build-print.yml) and publishes a single GitHub
+# release with three files. workflow_dispatch does the same without publishing: the archives end up
+# as workflow artifacts, which is a way to try a build.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      value: ${{ steps.v.outputs.value }}
+    steps:
+      - id: v
+        run: |
+          version="${GITHUB_REF_NAME}"
+          [ "${GITHUB_REF_TYPE}" = tag ] || version="dev-${GITHUB_SHA::7}"
+          echo "value=${version}" >> "$GITHUB_OUTPUT"
+
+  firmware:
+    name: Firmware
+    needs: version
+    uses: ./.github/workflows/build-firmware.yml
+    with:
+      version: ${{ needs.version.outputs.value }}
+
+  print:
+    name: Printable files
+    needs: version
+    uses: ./.github/workflows/build-print.yml
+    with:
+      version: ${{ needs.version.outputs.value }}
+
+  publish:
+    name: Publish the release
+    needs: [version, firmware, print]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kit-*
+          path: kit
+          merge-multiple: true
+
+      - name: Check that the kit is complete
+        env:
+          V: ${{ needs.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          v="$V"
+          for f in "rlgl-csi-firmware-${v}.zip" "rlgl-receiver-print-${v}.zip" "rlgl-transmitter-print-${v}.zip"; do
+            test -s "kit/${f}" || { echo "missing ${f}"; exit 1; }
+          done
+          ls -l kit
+
+      - name: Publish (pre-release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.value }}
+        run: |
+          v="$V"
+          sed -e "s/@VERSION@/${v}/g" -e "s/@COMMIT@/${GITHUB_SHA}/g" tools/release_notes.md > notes.md
+          gh release create "$GITHUB_REF_NAME" kit/*.zip \
+            --title "RLGL kit ${v}" \
+            --prerelease \
+            --notes-file notes.md

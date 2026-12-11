@@ -1,0 +1,737 @@
+[
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#01",
+  "file": "RX_BOARD_m01.stl",
+  "material": "mat_29",
+  "rgb": [
+   178,
+   178,
+   178
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#02",
+  "file": "RX_BOARD_m02.stl",
+  "material": "mat_24",
+  "rgb": [
+   166,
+   124,
+   5
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 12
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#03",
+  "file": "RX_BOARD_m03.stl",
+  "material": "mat_11",
+  "rgb": [
+   255,
+   255,
+   255
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 14
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#04",
+  "file": "RX_BOARD_m04.stl",
+  "material": "mat_23",
+  "rgb": [
+   196,
+   53,
+   39
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#05",
+  "file": "RX_BOARD_m05.stl",
+  "material": "mat_25",
+  "rgb": [
+   69,
+   190,
+   118
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#06",
+  "file": "RX_BOARD_m06.stl",
+  "material": "mat_26",
+  "rgb": [
+   254,
+   80,
+   0
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#07",
+  "file": "RX_BOARD_m07.stl",
+  "material": "mat_12",
+  "rgb": [
+   64,
+   64,
+   64
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 3
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#08",
+  "file": "RX_BOARD_m08.stl",
+  "material": "mat_3",
+  "rgb": [
+   244,
+   229,
+   167
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 40
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#09",
+  "file": "RX_BOARD_m09.stl",
+  "material": "mat_5",
+  "rgb": [
+   40,
+   38,
+   38
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#10",
+  "file": "RX_BOARD_m10.stl",
+  "material": "mat_4",
+  "rgb": [
+   245,
+   245,
+   246
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#11",
+  "file": "RX_BOARD_m11.stl",
+  "material": "mat_19",
+  "rgb": [
+   68,
+   150,
+   72
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#12",
+  "file": "RX_BOARD_m12.stl",
+  "material": "mat_16",
+  "rgb": [
+   230,
+   230,
+   230
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 17
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#13",
+  "file": "RX_BOARD_m13.stl",
+  "material": "mat_9",
+  "rgb": [
+   204,
+   204,
+   204
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 58
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#14",
+  "file": "RX_BOARD_m14.stl",
+  "material": "mat_17",
+  "rgb": [
+   77,
+   77,
+   77
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#15",
+  "file": "RX_BOARD_m15.stl",
+  "material": "mat_8",
+  "rgb": [
+   232,
+   146,
+   42
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 7
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#16",
+  "file": "RX_BOARD_m16.stl",
+  "material": "mat_10",
+  "rgb": [
+   67,
+   72,
+   77
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 11
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#17",
+  "file": "RX_BOARD_m17.stl",
+  "material": "mat_0",
+  "rgb": [
+   68,
+   119,
+   102
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#18",
+  "file": "RX_BOARD_m18.stl",
+  "material": "mat_7",
+  "rgb": [
+   26,
+   26,
+   26
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 3
+ },
+ {
+  "group": "RX_BOARD",
+  "name": "RX_BOARD#19",
+  "file": "RX_BOARD_m19.stl",
+  "material": "mat_1",
+  "rgb": [
+   246,
+   246,
+   243
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "MOD_BOARD",
+  "name": "MOD_BOARD#01",
+  "file": "MOD_BOARD_m01.stl",
+  "material": "mat_0.009",
+  "rgb": [
+   210,
+   209,
+   199
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 4
+ },
+ {
+  "group": "MOD_BOARD",
+  "name": "MOD_BOARD#02",
+  "file": "MOD_BOARD_m02.stl",
+  "material": "dark",
+  "rgb": [
+   10,
+   10,
+   13
+  ],
+  "metallic": 0.0,
+  "roughness": 0.6499999761581421,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "MOD_BOARD",
+  "name": "MOD_BOARD#03",
+  "file": "MOD_BOARD_m03.stl",
+  "material": "mat_0.004",
+  "rgb": [
+   228,
+   227,
+   207
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "MOD_BOARD",
+  "name": "MOD_BOARD#04",
+  "file": "MOD_BOARD_m04.stl",
+  "material": "pcb_blue",
+  "rgb": [
+   39,
+   89,
+   149
+  ],
+  "metallic": 0.0,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "MOD_BOARD",
+  "name": "MOD_BOARD#05",
+  "file": "MOD_BOARD_m05.stl",
+  "material": "mat_0.013",
+  "rgb": [
+   210,
+   209,
+   199
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "MOD_BOARD",
+  "name": "MOD_BOARD#06",
+  "file": "MOD_BOARD_m06.stl",
+  "material": "mat_4",
+  "rgb": [
+   245,
+   245,
+   246
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "LENS_red",
+  "name": "LENS_red#01",
+  "file": "LENS_red_m01.stl",
+  "material": "lens_red",
+  "rgb": [
+   237,
+   39,
+   25
+  ],
+  "metallic": 0.0,
+  "roughness": 0.10000000149011612,
+  "alpha": 0.6699999928474427,
+  "objects": 1
+ },
+ {
+  "group": "LENS_green",
+  "name": "LENS_green#01",
+  "file": "LENS_green_m01.stl",
+  "material": "lens_green",
+  "rgb": [
+   40,
+   205,
+   85
+  ],
+  "metallic": 0.0,
+  "roughness": 0.25,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "REFLECTOR_red",
+  "name": "REFLECTOR_red#01",
+  "file": "REFLECTOR_red_m01.stl",
+  "material": "chrome_reflector",
+  "rgb": [
+   246,
+   246,
+   247
+  ],
+  "metallic": 1.0,
+  "roughness": 0.03999999910593033,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "REFLECTOR_green",
+  "name": "REFLECTOR_green#01",
+  "file": "REFLECTOR_green_m01.stl",
+  "material": "chrome_reflector",
+  "rgb": [
+   246,
+   246,
+   247
+  ],
+  "metallic": 1.0,
+  "roughness": 0.03999999910593033,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "LEDBOARD_FULL",
+  "name": "LEDBOARD_FULL#01",
+  "file": "LEDBOARD_FULL_m01.stl",
+  "material": "pcb_black",
+  "rgb": [
+   25,
+   27,
+   29
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "LEDBOARD_FULL",
+  "name": "LEDBOARD_FULL#02",
+  "file": "LEDBOARD_FULL_m02.stl",
+  "material": "mat_0.014",
+  "rgb": [
+   178,
+   25,
+   13
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "LEDBOARD_FULL",
+  "name": "LEDBOARD_FULL#03",
+  "file": "LEDBOARD_FULL_m03.stl",
+  "material": "mat_0.014_green",
+  "rgb": [
+   40,
+   205,
+   85
+  ],
+  "metallic": 0.0,
+  "roughness": 0.25,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "LEDBOARD_FULL",
+  "name": "LEDBOARD_FULL#04",
+  "file": "LEDBOARD_FULL_m04.stl",
+  "material": "mat_0.015",
+  "rgb": [
+   225,
+   181,
+   125
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "HOLDERS",
+  "name": "HOLDERS#01",
+  "file": "HOLDERS_m01.stl",
+  "material": "mat_0.016",
+  "rgb": [
+   38,
+   37,
+   37
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 3
+ },
+ {
+  "group": "CELLS",
+  "name": "CELLS#01",
+  "file": "CELLS_m01.stl",
+  "material": "cell_wrap",
+  "rgb": [
+   48,
+   97,
+   179
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "objects": 3
+ },
+ {
+  "group": "CELLS",
+  "name": "CELLS#02",
+  "file": "CELLS_m02.stl",
+  "material": "BK_metal_0",
+  "rgb": [
+   231,
+   231,
+   231
+  ],
+  "metallic": 1.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "objects": 6
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#01",
+  "file": "CTRL_PANEL_m01.stl",
+  "material": "pcb_black",
+  "rgb": [
+   25,
+   27,
+   29
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#02",
+  "file": "CTRL_PANEL_m02.stl",
+  "material": "mat_0.018",
+  "rgb": [
+   210,
+   209,
+   199
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#03",
+  "file": "CTRL_PANEL_m03.stl",
+  "material": "amber_anodized",
+  "rgb": [
+   231,
+   149,
+   29
+  ],
+  "metallic": 1.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#04",
+  "file": "CTRL_PANEL_m04.stl",
+  "material": "mat_0.019",
+  "rgb": [
+   228,
+   227,
+   207
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 2
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#05",
+  "file": "CTRL_PANEL_m05.stl",
+  "material": "light_pipe",
+  "rgb": [
+   243,
+   243,
+   243
+  ],
+  "metallic": 0.0,
+  "roughness": 0.15000000596046448,
+  "alpha": 0.5199999928474426,
+  "objects": 2
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#06",
+  "file": "CTRL_PANEL_m06.stl",
+  "material": "led_green",
+  "rgb": [
+   40,
+   205,
+   85
+  ],
+  "metallic": 0.0,
+  "roughness": 0.25,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#07",
+  "file": "CTRL_PANEL_m07.stl",
+  "material": "led_amber",
+  "rgb": [
+   243,
+   188,
+   0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#08",
+  "file": "CTRL_PANEL_m08.stl",
+  "material": "BK_metal_1",
+  "rgb": [
+   231,
+   231,
+   231
+  ],
+  "metallic": 1.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "CTRL_PANEL",
+  "name": "CTRL_PANEL#09",
+  "file": "CTRL_PANEL_m09.stl",
+  "material": "label_paint",
+  "rgb": [
+   196,
+   197,
+   200
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "BUZZER",
+  "name": "BUZZER#01",
+  "file": "BUZZER_m01.stl",
+  "material": "mat_0.017",
+  "rgb": [
+   38,
+   37,
+   37
+  ],
+  "metallic": 1.0,
+  "roughness": 1.0,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "ACCENT_INLAY",
+  "name": "ACCENT_INLAY#01",
+  "file": "ACCENT_INLAY_m01.stl",
+  "material": "amber_anodized",
+  "rgb": [
+   231,
+   149,
+   29
+  ],
+  "metallic": 1.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "FOOT_F-1",
+  "name": "FOOT_F-1#01",
+  "file": "FOOT_F-1_m01.stl",
+  "material": "rubber",
+  "rgb": [
+   25,
+   25,
+   27
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8500000238418579,
+  "alpha": 1.0,
+  "objects": 1
+ },
+ {
+  "group": "FOOT_F1",
+  "name": "FOOT_F1#01",
+  "file": "FOOT_F1_m01.stl",
+  "material": "rubber",
+  "rgb": [
+   25,
+   25,
+   27
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8500000238418579,
+  "alpha": 1.0,
+  "objects": 1
+ }
+]

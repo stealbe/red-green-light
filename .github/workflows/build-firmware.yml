@@ -1,0 +1,94 @@
+name: Build firmware kit
+
+# Builds the CSI firmware for every board and packs one archive with the flash script, a README and
+# checksums. It does not publish anything: the release workflow (release.yml) calls this one and
+# attaches the archive to the release. Run by hand (workflow_dispatch) to get the archive as a
+# workflow artifact.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version used in file names, e.g. v0.1.0"
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.project }} / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [sender, receiver]
+        target: [esp32s3, esp32c5]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build and merge into one image
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5
+          target: ${{ matrix.target }}
+          path: firmware/esp32-csi/${{ matrix.project }}
+          command: idf.py build merge-bin
+
+      - name: Collect
+        run: |
+          set -euo pipefail
+          out=dist/${{ matrix.target }}
+          mkdir -p "$out"
+          src=firmware/esp32-csi/${{ matrix.project }}/build
+          test -s "$src/merged-binary.bin"
+          cp "$src/merged-binary.bin" "$out/rlgl-csi-${{ matrix.project }}-${{ matrix.target }}.bin"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fw-${{ matrix.project }}-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  package:
+    name: Pack the flash archive
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fw-*
+          path: parts
+          merge-multiple: true
+
+      - name: Assemble
+        run: |
+          set -euo pipefail
+          version="${VERSION:-dev-${GITHUB_SHA::7}}"
+          mkdir -p release
+          cp -r parts/esp32s3 parts/esp32c5 release/
+          cp firmware/esp32-csi/RELEASE_README.md release/README.md
+          cp tools/flash_csi.py release/flash_csi.py
+          sed -i "s/@VERSION@/${version}/g" release/README.md
+          cat > release/MANIFEST.txt <<EOF
+          RLGL CSI firmware ${version}
+          source commit: ${GITHUB_SHA}
+          ESP-IDF: v5.5
+          NOT yet validated on hardware: see README.md
+          EOF
+          (cd release && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          zip -qr "rlgl-csi-firmware-${version}.zip" release
+          ls -l rlgl-csi-firmware-*.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-firmware
+          path: rlgl-csi-firmware-*.zip
+          if-no-files-found: error

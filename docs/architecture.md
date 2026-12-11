@@ -78,7 +78,11 @@ validation/
   scenarios/
   metrics/
   reports/
-engineering/
+design/                 # CAD of the physical device (see design/README.md)
+  fusion/               # Fusion 360 model (source of truth), component sources
+  blender/              # scripts that produced the library-part meshes and renders
+  print/                # printable STL, assembly STEP and PRINT_GUIDE.md
+engineering/            # reserved for engineering notes and analyses; CAD and print files are NOT here
 assets/
 docs/
 scripts/
@@ -86,6 +90,8 @@ scripts/
 ```
 
 The current empty `core/game`, `core/csi`, `core/detection`, `core/tracking` placeholders can be moved under `core/src/rlgl_core/` before implementation. Do not keep two copies of Python modules. Package distribution name `rlgl-core`, import namespace `rlgl_core`; use a build backend such as hatchling and declare Python >=3.12,<3.13 initially. From `apps/backend`, after creating a valid core package, use `uv add --editable ../../core`. Commit the updated backend lock. CI must check core source as well as backend and run core tests; see validation.md. Do not modify sys.path. Keep heavy RF dependencies in a separate simulation environment or optional package, not the default API install.
+
+The enclosure (CAD, printable STL, print and assembly guide) lives in `design/`; its status and the open items are in [design/README.md](../design/README.md). `engineering/` has no content yet and holds no CAD.
 
 ## 3. Dependency rules
 
