@@ -36,9 +36,13 @@ async function openLanding(page: Page) {
   await expect(page.getByText("Live", { exact: true })).toBeVisible() // the in-page simulator
 }
 
-/** The synthetic channel calibrates on an empty room first; a round can start afterwards. */
+/**
+ * The synthetic channel calibrates on an empty room first; a round can start afterwards. It takes
+ * 1.5 s of simulated time, but the simulation shares the page with the first 3D frames, and on a
+ * machine without a GPU (a CI runner) those freeze the page for seconds: hence the generous limit.
+ */
 async function waitUntilCalibrated(page: Page) {
-  await expect(page.getByTestId("csi-calibrating")).toBeHidden({ timeout: 10_000 })
+  await expect(page.getByTestId("csi-calibrating")).toBeHidden({ timeout: 30_000 })
   await expect(page.getByRole("button", { name: "Start round" })).toBeEnabled()
 }
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
-import { degradeAutomatically, setQuality, useQuality } from "@/features/game/quality"
+import { degradeAutomatically, setQuality, useQuality, type Quality } from "@/features/game/quality"
 import { hasKey, type MessageKey } from "@/i18n"
 import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
@@ -48,10 +48,34 @@ export function ProductStory() {
   const [chapter, setChapter] = useState(0)
   const [mode, setMode] = useState<LightMode>("cycle")
   const [glow, setGlow] = useState<LightState>("green")
-  const [ready, setReady] = useState(false)
-  const [failed, setFailed] = useState(false)
+  // Keyed by the quality they were reached at: a new quality builds a new canvas, which has not
+  // drawn anything yet and gets a fresh try if the last one could not load the models.
+  const [readyFor, setReadyFor] = useState<Quality | null>(null)
+  const [failedAt, setFailedAt] = useState<Quality | null>(null)
+  const ready = readyFor === quality
+  const failed = failedAt === quality
 
   const threeD = quality !== "off" && !failed
+
+  // The models (and the work of drawing them) are fetched when the story comes near the screen, not
+  // at load: someone who follows a link to the demo, or has scrolled past, never pays for them.
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const el = section.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setNear(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: "400px" },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const mounted3D = threeD && near
 
   // scroll position -> progress (a ref) and the chapter (state, only when it changes)
   useEffect(() => {
@@ -98,8 +122,8 @@ export function ProductStory() {
   const onLight = useCallback((state: LightState) => {
     lightOut.current = state
   }, [])
-  const onReady = useCallback(() => setReady(true), [])
-  const onError = useCallback(() => setFailed(true), [])
+  const onReady = useCallback(() => setReadyFor(quality), [quality])
+  const onError = useCallback(() => setFailedAt(quality), [quality])
 
   const current = CHAPTERS[chapter]
   const showPoster = !threeD || !ready
@@ -141,7 +165,7 @@ export function ProductStory() {
           )}
         />
 
-        {threeD && (
+        {mounted3D && (
           <div
             role="img"
             aria-label={t("story.stage")}
@@ -314,7 +338,7 @@ export function ProductStory() {
             {failed ? t("story.failed") : t("story.autoDegraded")}
           </p>
         )}
-        {threeD && !ready && (
+        {mounted3D && !ready && (
           <p
             className="absolute right-4 bottom-16 font-mono text-xs text-zinc-500"
             aria-live="polite"

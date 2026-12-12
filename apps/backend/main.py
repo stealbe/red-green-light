@@ -1,9 +1,11 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from adapters.jsonl_stream import JsonLinesController, tcp_connection
 from adapters.virtual import VirtualController
@@ -32,11 +34,16 @@ def build_device(coordinator: Coordinator) -> DeviceSupervisor:
     return supervisor
 
 
+def web_app_available(web_dir: Path) -> bool:
+    return (web_dir / "index.html").is_file()
+
+
 def create_app(
     coordinator: Coordinator | None = None,
     *,
     device: DeviceSupervisor | None = None,
     with_device: bool = True,
+    web_dir: Path | None = None,
 ) -> FastAPI:
     coordinator = coordinator if coordinator is not None else Coordinator()
     if device is None and with_device:
@@ -75,6 +82,10 @@ def create_app(
     app.include_router(health_router)
     app.include_router(api_router)
     app.include_router(ws_router)
+    # Last on purpose: the API, the WebSocket, /health and /docs are matched before this catch-all.
+    web = web_dir if web_dir is not None else settings.web_dir
+    if web_app_available(web):
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")
     return app
 
 

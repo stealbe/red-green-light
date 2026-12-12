@@ -140,6 +140,28 @@ export function stageAt(progress: number): Stage {
   }
 }
 
+/**
+ * Has the scene (the eased values the camera and the parts follow) reached where the scroll wants
+ * it? While it has not, frames are needed; once it has, the picture is still and nothing has to be
+ * drawn at all. The tolerances are far below anything visible (0.1 mm, one thousandth of a step).
+ */
+export function stageSettled(current: Stage, target: Stage): boolean {
+  const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4
+  return (
+    near(current.camera, target.camera) &&
+    near(current.look, target.look) &&
+    Math.abs(current.explode - target.explode) < 1e-3 &&
+    Math.abs(current.node - target.node) < 1e-3 &&
+    Math.abs(current.link - target.link) < 1e-3 &&
+    Math.abs(current.rxAway - target.rxAway) < 1e-3
+  )
+}
+
+/** How lit each lens should be for a state of the light (0..1). */
+export function lensTargets(light: LightState): { red: number; green: number } {
+  return { red: light === "red" ? 1 : 0, green: light === "green" ? 1 : 0 }
+}
+
 /** Seconds of green, then of red, in the automatic cycle of the lights. */
 export const GREEN_SECONDS = 3.2
 export const RED_SECONDS = 2.2
@@ -179,9 +201,9 @@ export const RX_PARTS: readonly Part[] = [
   { name: "flange_green", move: [0, 0, 0.055], from: 0 },
   { name: "reflector_red", move: [0, 0, 0.028], from: 0 },
   { name: "reflector_green", move: [0, 0, 0.028], from: 0 },
-  { name: "body", move: [0, 0.15, 0], from: 1 },
-  { name: "handle", move: [0, 0.15, 0], from: 1 },
-  { name: "controls", move: [0, 0.15, 0], from: 1 },
+  { name: "body", move: [0, 0.12, 0], from: 1 },
+  { name: "handle", move: [0, 0.12, 0], from: 1 },
+  { name: "controls", move: [0, 0.12, 0], from: 1 },
   { name: "rear_cover", move: [0.17, 0, -0.07], from: 1 },
   { name: "partition", move: [0, 0, -0.05], from: 1 },
   { name: "cell_bar", move: [0, 0, -0.03], from: 1 },

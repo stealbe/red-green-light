@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RLGL web model preview (three.js, transparent)</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "/apps/web/node_modules/three/build/three.module.js", "three/addons/": "/apps/web/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ?dev=tx|rx&view=hero|back|detail|inside&w=1400&h=1900&env=1
+const q = new URLSearchParams(location.search);
+const dev = q.get('dev') || 'tx', view = q.get('view') || 'hero';
+const W = +(q.get('w') || 1400), H = +(q.get('h') || 1900), useEnv = q.get('env') !== '0';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.setClearColor(0x000000, 0);                    // no background
+const SITE = q.get('site') === '1';                      // site=1: exactly the lights of apps/web FieldView (R3F default ACES), for comparison
+renderer.toneMapping = SITE ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;   // Neutral keeps product colours (ACES washes them out)
+renderer.toneMappingExposure = +(q.get('exp') || 1.0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+// the same lights as apps/web FieldView ...
+scene.add(new THREE.HemisphereLight('#c7d2fe', '#3a3242', SITE ? 0.95 : 0.30));
+scene.add(new THREE.AmbientLight(0xffffff, SITE ? 0.4 : 0.05));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+sun.position.set(3, 8, 4);
+// ... plus the procedural room environment: metals and clear-coat need something to reflect
+if (useEnv && !SITE) {
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = +(q.get('envi') || 1.0);
+}
+// a soft key from the front right for the shadow on the invisible floor
+const key = new THREE.DirectionalLight(0xffffff, SITE ? 0.0 : 2.2);
+key.position.set(0.6, 1.2, 0.9);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -0.4; key.shadow.camera.right = 0.4; key.shadow.camera.top = 0.4; key.shadow.camera.bottom = -0.4;
+key.shadow.camera.near = 0.1; key.shadow.camera.far = 4;
+key.shadow.bias = -0.0004; key.shadow.radius = 4;
+scene.add(key, key.target);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShadowMaterial({ opacity: 0.32 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.visible = q.get('shadow') === '1';   // no floor, no shadow by default: the picture is the object only, on a transparent background
+scene.add(floor);
+
+// camera presets (metres, y up, device front = +z)
+const P = {
+  tx: {
+    hero:   { t: [0, 0.115, 0], e: [0.42, 0.22, 0.66], fov: 26 },
+    back:   { t: [0, 0.115, 0], e: [-0.42, 0.22, -0.66], fov: 26 },
+    detail: { t: [0.002, 0.036, 0.016], e: [0.06, 0.07, 0.20], fov: 22 },
+    inside: { t: [0, 0.075, 0], e: [0.30, 0.14, 0.46], fov: 24, hide: ['printed'] },
+    explode:{ t: [0, 0.12, 0], e: [0.50, 0.26, 0.78], fov: 28, explode: true },
+  },
+  rx: {
+    hero:   { t: [0, 0.080, 0], e: [0.34, 0.25, 0.56], fov: 27 },
+    back:   { t: [0, 0.080, 0], e: [-0.34, 0.25, -0.56], fov: 27 },
+    detail: { t: [0, 0.115, 0.027], e: [0.07, 0.15, 0.20], fov: 24 },
+    inside: { t: [0, 0.080, 0], e: [0.34, 0.25, 0.56], fov: 27, hide: [], hideNames: ['body', 'front_panel', 'rear_cover'] },
+    explode:{ t: [0, 0.075, -0.02], e: [0.50, 0.30, 0.72], fov: 28, explode: true },
+  },
+}[dev][view];
+
+const cam = new THREE.PerspectiveCamera(P.fov, W / H, 0.01, 10);
+cam.position.set(...P.e);
+cam.lookAt(...P.t);
+
+new GLTFLoader().load(`/design/blender/web/rlgl_${dev}.glb`, (g) => {
+  const root = g.scene;
+  root.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      const m = o.material;
+      if (m && m.transparent) m.depthWrite = false;      // alpha-blended lens must not hide what is behind it
+    }
+  });
+  scene.add(root);
+  const hide = (P.hide || []);
+  root.traverse((o) => { if (hide.includes(o.name) || (P.hideNames || []).includes(o.name)) o.visible = false; });
+  if (P.explode) {                                        // groups slide apart along y / z like the planned page animation
+    const off = dev === 'tx'
+      ? { printed: [0, 0.0, 0], lights: [0, 0, 0.09], board: [0, 0.0, 0.0], power: [0, 0, -0.09], rf: [0, 0.06, 0], fasteners: [0, 0.10, 0] }
+      : { shell: [0, 0, 0], light_red: [0, 0, 0.07], light_green: [0, 0, 0.07], feet: [0, -0.05, 0], controls: [0, 0.03, 0.03], board: [0.0, 0, -0.04], batteries: [0, 0, -0.09], ledboard: [0, 0, 0.03], charger: [0.06, 0, -0.04], buzzer: [-0.06, 0, -0.04], fasteners: [0, 0.07, 0], wiring: [0, 0, -0.04] };
+    root.traverse((o) => { if (off[o.name]) o.position.add(new THREE.Vector3(...off[o.name])); });
+    if (dev === 'tx') root.traverse((o) => { if (o.name === 'printed') o.visible = false; });
+  }
+  renderer.render(scene, cam);
+  // second frame: PMREM and shadow maps are ready only after the first one
+  requestAnimationFrame(() => { renderer.render(scene, cam); window.__done = { tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; });
+}, undefined, (e) => { window.__done = { error: String(e) }; });
+</script>
+</body>
+</html>

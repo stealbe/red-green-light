@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     csi_serial_baud: int = 921_600
     csi_udp_host: str = "127.0.0.1"
     csi_udp_port: int = 5005
+    # The built web app, served by the backend itself when this folder holds an index.html (the
+    # downloadable host package puts it next to apps/). In development it does not exist: Vite serves it.
+    web_dir: Path = BASE_DIR.parent.parent / "web"
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

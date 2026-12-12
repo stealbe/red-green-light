@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SCENE } from "@/features/game/scene"
-import { T_MOVE, T_STILL, WALK_SPEED_MS } from "./constants"
+import { CALIBRATION_MS, T_MOVE, T_STILL, WALK_SPEED_MS } from "./constants"
 import { classify } from "./detector"
 import { CsiLab, STATE_CALIBRATING, STATE_MOVE } from "./lab"
 
@@ -183,6 +183,14 @@ describe("world and observations", () => {
     lab.setMoving("zone", true)
     runFor(lab, 2000, 200)
     expect(fresh().moving).toBe(true)
+  })
+
+  it("finishes calibrating on time even if the page stalls for seconds meanwhile", () => {
+    const lab = new CsiLab({ calibrationMs: CALIBRATION_MS }) // the real calibration length
+    lab.advance(0)
+    expect(lab.ready).toBe(false)
+    lab.advance(CALIBRATION_MS + 3000) // one late tick after a long stall (first 3D frames, a busy CPU)
+    expect(lab.ready).toBe(true)
   })
 
   it("does not replay minutes of samples after a long pause", () => {

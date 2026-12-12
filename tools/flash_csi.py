@@ -36,7 +36,12 @@ def verify_sums(image: Path) -> None:
 
 
 def esptool(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-m", "esptool", *args], text=True, capture_output=True, check=False)
+    return subprocess.run(
+        [sys.executable, "-m", "esptool", *args],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
 
 
 def main() -> None:
@@ -58,11 +63,15 @@ def main() -> None:
     if CHIPS[a.target] not in info.stdout:
         sys.exit(f"The board on {a.port} is not an {CHIPS[a.target]}:\n{info.stdout}")
 
-    print(f"\nWill ERASE and write the {a.role.upper()} image to the {CHIPS[a.target]} on {a.port}.")
+    print(
+        f"\nWill ERASE and write the {a.role.upper()} image to the {CHIPS[a.target]} on {a.port}."
+    )
     if not a.yes and input("Type YES to continue: ").strip() != "YES":
         sys.exit("Cancelled, nothing was written.")
 
-    done = esptool("--port", a.port, "--baud", "460800", "write-flash", "0x0", str(image))
+    done = esptool(
+        "--port", a.port, "--baud", "460800", "write-flash", "0x0", str(image)
+    )
     print(done.stdout[-1500:])
     if done.returncode != 0:
         sys.exit(done.stderr or "Flashing failed.")

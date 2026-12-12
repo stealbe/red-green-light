@@ -4,6 +4,7 @@ import { getBackend } from "@/services/backend"
 import type { ConnectionStatus } from "@/services/ws"
 import type {
   DatasetInfo,
+  DeviceStatus,
   GameConfig,
   GameMode,
   GameSnapshot,
@@ -68,6 +69,17 @@ export const useGameStore = create<GameStore>((set, get) => {
     }
   }
 
+  /**
+   * The answer to a request is a snapshot taken when the server handled it, and the server may
+   * change the device a moment later (a reconnect after "restore link"). That change reaches us as a
+   * device.updated event, which can overtake the answer on a busy machine; the older answer must
+   * never overwrite it, or the panel stays on the old state until the device changes again.
+   */
+  function applyDeviceAnswer(before: DeviceStatus | null, answer: DeviceStatus): void {
+    if (get().device !== before) return // an event has replaced the state since the request began
+    set({ device: answer, deviceReceivedAtMs: performance.now() })
+  }
+
   async function updateConfig(change: Partial<GameConfig>): Promise<void> {
     const current = get().config
     if (!current) return
@@ -104,8 +116,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     async loadDevice() {
+      const before = get().device
       try {
-        set({ device: await getBackend().getDevice(), deviceReceivedAtMs: performance.now() })
+        applyDeviceAnswer(before, await getBackend().getDevice())
       } catch {
         // No controller configured (404): the panel simply stays empty.
       }
@@ -113,10 +126,8 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     setLink: (up) =>
       command(async () => {
-        set({
-          device: await getBackend().setVirtualLink(up),
-          deviceReceivedAtMs: performance.now(),
-        })
+        const before = get().device
+        applyDeviceAnswer(before, await getBackend().setVirtualLink(up))
       }),
 
     async loadDatasets() {

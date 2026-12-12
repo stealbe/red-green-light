@@ -8,10 +8,12 @@ import {
   RX_PARTS,
   chapterAt,
   cycleState,
+  lensTargets,
   lightState,
   partProgress,
   screwScale,
   stageAt,
+  stageSettled,
 } from "./chapters"
 import { POSTERS } from "./models"
 
@@ -175,5 +177,37 @@ describe("the copy", () => {
       expect(text).toContain("3")
       expect(text).not.toMatch(/380/)
     }
+  })
+})
+
+describe("when does the picture need frames at all", () => {
+  it("a scene that has reached its pose is settled, one that is still moving is not", () => {
+    for (let i = 0; i < CHAPTER_COUNT; i++) {
+      const target = stageAt(centre(i))
+      expect(stageSettled(target, target)).toBe(true)
+    }
+    const a = stageAt(centre(0))
+    expect(stageSettled({ ...a, camera: [a.camera[0] + 0.01, a.camera[1], a.camera[2]] }, a)).toBe(
+      false,
+    )
+    expect(stageSettled({ ...a, explode: a.explode + 0.05 }, a)).toBe(false)
+    expect(stageSettled({ ...a, link: 0.5 }, a)).toBe(false)
+    expect(stageSettled({ ...a, rxAway: 0.2 }, a)).toBe(false)
+  })
+
+  it("ignores differences nobody can see (the easing never lands exactly)", () => {
+    const a = stageAt(centre(1))
+    expect(
+      stageSettled(
+        { ...a, camera: [a.camera[0] + 1e-6, a.camera[1], a.camera[2]], explode: a.explode + 1e-5 },
+        a,
+      ),
+    ).toBe(true)
+  })
+
+  it("lenses: only the lit one is a target", () => {
+    expect(lensTargets("green")).toEqual({ red: 0, green: 1 })
+    expect(lensTargets("red")).toEqual({ red: 1, green: 0 })
+    expect(lensTargets("off")).toEqual({ red: 0, green: 0 })
   })
 })

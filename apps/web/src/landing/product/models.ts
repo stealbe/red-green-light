@@ -15,6 +15,24 @@ export const MODEL_FILES: Record<ModelKind, string> = {
   tx: "models/rlgl_tx.glb",
 }
 
+/**
+ * What the page looks for by name in the models. A rename in the CAD or Blender export does not
+ * fail loudly: the part just stops moving or glowing. `models.test.ts` checks the shipped files
+ * against these lists, and a development build warns about anything it cannot find.
+ */
+export const MATERIALS = {
+  lensRed: "M_lens_red",
+  lensGreen: "M_lens_green",
+  roleRing: "M_role_ring",
+  powerLed: "M_led_power",
+} as const
+
+/**
+ * Every node whose name contains "screw" (the `fasteners` group, the screws of the visors, ...) is
+ * hidden while the receiver is taken apart: loose, they would hang in the air.
+ */
+export const SCREW_NAME = /screw/i
+
 export const POSTERS = {
   rx: "models/rx_hero.webp",
   rxInside: "models/rx_inside.webp",
