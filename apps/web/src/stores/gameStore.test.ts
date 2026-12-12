@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it } from "vitest"
+import { setBackend, type Backend } from "@/services/backend"
+import type { DeviceStatus, ServerEvent } from "@/types/contracts"
+import { useGameStore } from "./gameStore"
+
+const down: DeviceStatus = { connected: false, display: null, errorCode: "LINK_DOWN" }
+const up: DeviceStatus = { connected: true, display: null, errorCode: null }
+
+function deviceEvent(sequence: number, data: DeviceStatus): ServerEvent {
+  return {
+    schemaVersion: 1,
+    type: "device.updated",
+    sequence,
+    sessionId: "s-1",
+    timestampMs: 0,
+    data,
+  } as ServerEvent
+}
+
+/** A backend whose answer to "set the link" is released by the test, when it wants. */
+function backendWithSlowLink() {
+  let release: (status: DeviceStatus) => void = () => {}
+  const answer = new Promise<DeviceStatus>((resolve) => {
+    release = resolve
+  })
+  const backend = {
+    setVirtualLink: () => answer,
+    getDevice: () => answer,
+  } as unknown as Backend
+  setBackend(backend)
+  return release
+}
+
+beforeEach(() => {
+  // events must follow one another (a gap makes the store ask for a resync and drop the event)
+  useGameStore.setState({ device: null, lastSequence: 0, busy: false, commandError: null })
+})
+
+describe("the answer to a device request versus the device.updated event", () => {
+  it("never overwrites an event that arrived while the request was in flight", async () => {
+    const release = backendWithSlowLink()
+    useGameStore.getState().applyEvent(deviceEvent(1, down))
+
+    const pending = useGameStore.getState().setLink(true)
+    // the server reconnected and said so over the WebSocket...
+    useGameStore.getState().applyEvent(deviceEvent(2, up))
+    // ...and only then does the (older) answer of the request arrive
+    release(down)
+    await pending
+
+    expect(useGameStore.getState().device?.connected).toBe(true)
+  })
+
+  it("uses the answer when no event came in between (no WebSocket, or nothing changed)", async () => {
+    const release = backendWithSlowLink()
+    const pending = useGameStore.getState().setLink(false)
+    release(down)
+    await pending
+    expect(useGameStore.getState().device).toEqual(down)
+  })
+
+  it("the same holds for the first load of the device state", async () => {
+    const release = backendWithSlowLink()
+    const pending = useGameStore.getState().loadDevice()
+    useGameStore.getState().applyEvent(deviceEvent(1, up))
+    release(down)
+    await pending
+    expect(useGameStore.getState().device?.connected).toBe(true)
+  })
+})
