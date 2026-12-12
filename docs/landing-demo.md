@@ -72,7 +72,10 @@ The 3D scene is the costliest part of the page, so it is built to be cheap and t
   *Economy*; the rest in *Full*. Off means no WebGL context and no scene memory; the simulation, the
   controls and the radio channel work the same.
 * **Frame-rate watchdog.** If a whole window of frames comes out too slowly the scene steps down
-  (Full → Economy → Off) and says so; this is not remembered, so the next visit tries again.
+  (Full → Economy → Off) and says so; this is not remembered, so the next visit tries again. Only
+  frames drawn one right after the other are timed (`FrameGaps` in `quality.ts`): a scene drawn on
+  demand pauses whenever nothing changes, and such a pause is not a slow frame; the first 20 frames
+  (shaders, textures) are left out too.
 * **Economy** renders at pixel ratio 1 without antialiasing, without the warm point light and the 3D
   wave shell, at ≤ 24 fps with one pulse per path. **Full**: ≤ 40 fps, pixel ratio ≤ 1.5.
 * **No wasted work.** The scene is drawn on demand and not at all while it is scrolled out of view or
@@ -143,14 +146,23 @@ chapter, not per frame.
   content is built by script after the browser looked for it.
 * **"Ready" means drawn.** The stand-in picture stays until the models have been on screen for three
   frames (the first frames compile the shaders), so there is never an empty canvas between the picture
-  and the models. A canvas rebuilt for another quality starts again from the picture.
+  and the models. A canvas rebuilt for another quality (also when coming back to an earlier one)
+  starts again from the picture.
 * **Pictures instead of 3D.** `rx_hero`, `rx_inside` and `tx_hero` (WebP, 8 to 22 KB) are the CAD
   renders (`design/blender/web/previews`). They stand in while the models load and draw, when 3D
   quality is *Off* (a weak device, data saver, reduced motion) and when a model cannot be loaded (the
   page says so, and tries again if the quality is changed).
 * **Quality.** The scene uses the same switch, frame limiter, off-screen pause and automatic
-  step-down as the demo field (`features/game/three/FrameDriver.tsx` is shared). *Economy* drops the
-  image-based lighting and the coloured glow.
+  step-down as the demo field (`features/game/three/FrameDriver.tsx` is shared). Both qualities keep
+  the image-based lighting (`RoomEnvironment`, made once, no request): the screws, reflectors and
+  handle are metal and turn black without something to reflect. *Economy* drops the coloured glow and
+  simplifies the materials (no clear coat, sheen, anisotropy or normal maps; colour, metalness and
+  roughness stay; *Full* gets them back, the cached models are restored).
+* **No transmission pass.** The glass in the models (lenses, role ring, LED dome) is exported with
+  transmission, which makes three.js draw the whole scene a second time on every frame. The page turns
+  it into plain alpha blending: about half the draw calls (≈ 125 instead of ≈ 240 per frame), no
+  off-screen pass. Measured on an RTX 2060 SUPER at 4K: 3.3 → 14.2 frames/s in *Full*; in a normal
+  window both qualities reach their caps (≈ 30 and ≈ 20 frames/s while scrolling) before and after.
 * **Lights.** The lenses are driven through their own materials (`M_lens_red`, `M_lens_green`): the
   tint is dimmed and the glow raised, never replaced. An unlit lens is dark and almost opaque.
 * **Where the facts come from.** The texts use the final print guides in `design/print` (one ESP32-S3

@@ -18,10 +18,12 @@ The project has three parts you can use independently:
 
 **https://stealbe.github.io/red-green-light/**
 
-A static page with an interactive 3D room, a game you can play, and live views of a radio channel
-and the motion detector. Everything runs in your browser on **simulated** data: there is no server
-and no real Wi-Fi measurement. The interface is Ukrainian with an English switch. On a weak device
-the 3D scene starts switched off (there is a switch under the picture).
+A static page with the 3D models of both devices (scroll to take them apart, part by part), an
+interactive 3D room, a game you can play, and live views of a radio channel and the motion detector.
+Everything runs in your browser on **simulated** data: there is no server and no real Wi-Fi
+measurement. The interface is Ukrainian with an English switch. On a weak device the 3D scenes start
+in economy mode or switched off, and step down by themselves if the frames come too slowly (there is a
+switch under the picture).
 
 What the demo shows and what it does not: [docs/landing-demo.md](docs/landing-demo.md).
 
@@ -61,7 +63,12 @@ The only thing it needs is [`uv`](https://docs.astral.sh/uv/) (one command, the 
 `winget install --id astral-sh.uv -e` on Windows); it fetches Python 3.12 and the libraries itself on
 the first start. The browser opens on the control panel at `http://127.0.0.1:8000/`. Without any
 hardware it uses a built-in mock source, so the game works out of the box. For a real receiver:
-`start.cmd --list-ports`, then `start.cmd --serial COM7` (`--help` lists every flag).
+`start.cmd --list-ports`, then `start.cmd --serial COM7` (`--help` lists every flag). The panel then
+starts on the receiver ("Receiver (CSI)" under *Source*, next to the mock and replay sources). If the
+port cannot be opened, the panel still starts, on the mock source, and shows why in yellow.
+
+The panel listens on this computer only. `--host 0.0.0.0` opens it to the local network, **without a
+password**: anyone who reaches it can start, stop and reconfigure the game (the launcher warns).
 
 ### From the sources (development)
 
@@ -91,10 +98,11 @@ settings. Never commit `.env` files.
 ## Build the device
 
 Everything you need is in one place: the latest release on the
-[Releases page](https://github.com/stealbe/red-green-light/releases) (an "RLGL kit"). It has three files:
+[Releases page](https://github.com/stealbe/red-green-light/releases) (an "RLGL kit"). It has four files:
 
 | File | For |
 |---|---|
+| `rlgl-host-<version>.zip` | the control panel ([Just run it](#just-run-it-no-git-no-nodejs)) |
 | `rlgl-csi-firmware-<version>.zip` | flashing the two boards (no ESP-IDF needed) |
 | `rlgl-receiver-print-<version>.zip` | printing the receiver tower (the traffic light) |
 | `rlgl-transmitter-print-<version>.zip` | printing the transmitter node |
@@ -132,14 +140,16 @@ Details are in the archive's `README.md`.
 ### 3. Connect it to the game
 
 Power the sender from any USB charger, 3 to 6 m from the receiver. Plug the receiver's UART port
-into the PC, find its port name (Windows `COMx`, Linux `/dev/ttyUSB0`) and start the backend:
+into the PC and start the control panel from `rlgl-host-<version>.zip` with its port:
 
 ```powershell
-cd apps\backend
-$env:CSI_SOURCE = "serial"; $env:CSI_SERIAL_PORT = "COM7"
-uv run main.py
+start.cmd --list-ports        # Windows COMx, Linux /dev/ttyUSB0 (./start.sh on Linux, macOS)
+start.cmd --serial COM7
 ```
 
+From the sources the same is `$env:CSI_SOURCE = "serial"; $env:CSI_SERIAL_PORT = "COM7"` before
+`uv run main.py` in `apps\backend`. The panel starts on the receiver; if it shows a yellow warning
+instead, the port could not be opened (wrong name, a charge-only cable, another program holds it).
 Calibrate with the room empty, then play. If the port opens but nothing arrives, the two boards are
 on different Wi-Fi channels. More in [docs/hardware/wiring.md](docs/hardware/wiring.md).
 
@@ -160,8 +170,9 @@ CI runs the same checks, builds the firmware, and runs end-to-end tests in a bro
 in `dev`; stable versions are merged into `main` through pull requests. Merging to `main` also
 publishes the landing page. A change under `design/print` is checked automatically (every STL must be
 a closed mesh that fits a printer). **Releasing:** push a tag, for example
-`git tag v0.1.0 && git push origin v0.1.0`; CI builds the firmware, checks and packs the printable
-files and publishes one pre-release with the three files above.
+`git tag v0.1.3 && git push origin v0.1.3` (the version comes from the tag); CI builds the
+firmware and the control panel, checks and packs the printable files and publishes one pre-release
+with the four files above.
 
 | Directory | Contents |
 |---|---|
@@ -170,7 +181,8 @@ files and publishes one pre-release with the three files above.
 | `core` | shared contracts, game engine, CSI wire format, motion detector |
 | `firmware` | ESP-IDF CSI sender/receiver and the controller prototype |
 | `simulation` | recorded scenarios, golden traces, reference CSI data |
-| `tools` | helper scripts (flashing) |
+| `tools` | helper scripts (flashing, the control panel package, release notes) |
+| `design` | CAD of both devices, printable files, the web models and their exploded view |
 | `docs` | architecture, API, CSI, hardware documentation |
 
 Start with [docs/README.md](docs/README.md); CSI specifics are in [docs/csi.md](docs/csi.md).
