@@ -35,6 +35,19 @@ start.cmd --port 8001 --no-browser     # another port, do not open the browser
 
 On Linux/macOS use `./start.sh` instead of `start.cmd`. `--help` lists every flag.
 
+The panel starts on the source you gave it: under *Source* it appears as "Receiver (CSI)" (serial,
+UDP) or "Synthetic CSI", next to the mock and replay sources. If it cannot be opened (wrong port, a
+charge-only cable, another program holds the port), the panel starts anyway, on the mock source, and
+shows the reason in yellow. With `--udp` and nothing sending, that takes about 15 s.
+
+## On the network
+
+By default the panel is reachable from this computer only (`--host 127.0.0.1`). `--host 0.0.0.0`
+lets phones and other computers on the network open it, **without a password**: anyone who reaches
+it can start, stop and reconfigure the game, so use it on a network you trust (the launcher warns).
+Web pages from other sites cannot read the game from your browser: the live event stream only
+accepts the panel's own pages.
+
 ## What is in the folder
 
 | Path | What |
