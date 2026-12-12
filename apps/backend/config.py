@@ -36,6 +36,9 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
+    # Host names the server answers to besides localhost and IP addresses (DNS-rebinding guard,
+    # api/trusted_host.py). Add the machine's name here to open the panel by name from the LAN.
+    allowed_hosts: list[str] = []
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
