@@ -34,7 +34,7 @@ describe("stageAt", () => {
   it("rests exactly on a chapter's pose in the middle of its slice", () => {
     CHAPTERS.forEach((chapter, i) => {
       const stage = stageAt(centre(i))
-      expect(stage.camera).toEqual(chapter.camera)
+      stage.camera.forEach((v, i) => expect(v).toBeCloseTo(chapter.camera[i], 9))
       expect(stage.look).toEqual(chapter.look)
       expect(stage.explode).toBe(chapter.explode)
       expect(stage.node).toBe(chapter.node)
@@ -53,8 +53,10 @@ describe("stageAt", () => {
   })
 
   it("starts and ends on the first and last chapter", () => {
-    expect(stageAt(0).camera).toEqual(CHAPTERS[0].camera)
-    expect(stageAt(1).camera).toEqual(CHAPTERS[CHAPTER_COUNT - 1].camera)
+    stageAt(0).camera.forEach((v, i) => expect(v).toBeCloseTo(CHAPTERS[0].camera[i], 9))
+    stageAt(1).camera.forEach((v, i) =>
+      expect(v).toBeCloseTo(CHAPTERS[CHAPTER_COUNT - 1].camera[i], 9),
+    )
   })
 
   it("moves between two chapters smoothly and without overshoot", () => {
@@ -132,10 +134,19 @@ describe("taking the receiver apart", () => {
     expect(partProgress({ from: 0 }, 0.5)).toBeCloseTo(0.5)
   })
 
-  it("loose screws disappear early and stay gone", () => {
+  it("the housing's screws stay while it is together, and go when it comes apart", () => {
     expect(screwScale(0)).toBe(1)
-    expect(screwScale(0.35)).toBe(0)
+    expect(screwScale(1)).toBe(1) // only the optics are out: the housing and its screws are in place
+    expect(screwScale(1.3)).toBe(0)
     expect(screwScale(2)).toBe(0)
+    expect(screwScale(1.15)).toBeGreaterThan(0)
+    expect(screwScale(1.15)).toBeLessThan(1)
+  })
+
+  it("the screws of the visors move with the visors", () => {
+    const move = (name: string) => RX_PARTS.find((p) => p.name === name)?.move
+    expect(move("light_red_screws")).toEqual(move("visor_red"))
+    expect(move("light_green_screws")).toEqual(move("visor_green"))
   })
 })
 

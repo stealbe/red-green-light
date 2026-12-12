@@ -122,9 +122,14 @@ function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
       missing.push(`node "${part.name}"`)
     }
   }
+  // Screws that are parts of their own (the visors' screws) move with them; the others are hidden
+  // when the housing comes apart.
   const screws: Object3D[] = []
+  const moving = new Set(RX_PARTS.map((part) => part.name))
   rx.traverse((node) => {
-    if (SCREW_NAME.test(node.name)) node.traverse((inner) => screws.push(inner))
+    if (SCREW_NAME.test(node.name) && !moving.has(node.name)) {
+      node.traverse((inner) => screws.push(inner))
+    }
   })
   const lenses = {
     red: materialsNamed(rx, MATERIALS.lensRed),

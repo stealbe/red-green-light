@@ -25,6 +25,8 @@ export interface Stage {
   rxAway: number
 }
 
+type Pose = Pick<Stage, "camera" | "look">
+
 export interface Chapter extends Stage {
   id: "intro" | "light" | "shell" | "inside" | "node" | "system"
   /** Which poster stands in for the scene when 3D is off. */
@@ -113,6 +115,42 @@ const mixVec = (a: Vec3, b: Vec3, t: number): Vec3 => [
   mix(a[2], b[2], t),
 ]
 
+/** The camera as seen from the point it looks at: distance, angle around (azimuth), elevation. */
+function toOrbit(camera: Vec3, look: Vec3) {
+  const dx = camera[0] - look[0]
+  const dy = camera[1] - look[1]
+  const dz = camera[2] - look[2]
+  const radius = Math.hypot(dx, dy, dz)
+  return { radius, azimuth: Math.atan2(dx, dz), elevation: Math.asin(dy / radius) }
+}
+
+/**
+ * Moves the camera from one chapter's pose to the next ALONG AN ARC around the point of interest,
+ * the short way round. Mixing the two positions in a straight line would cut across the model
+ * whenever the views are on opposite sides (front -> back), flying through the parts that have
+ * just been taken apart.
+ */
+function mixCamera(a: Pose, b: Pose, t: number): { camera: Vec3; look: Vec3 } {
+  const look = mixVec(a.look, b.look, t)
+  const from = toOrbit(a.camera, a.look)
+  const to = toOrbit(b.camera, b.look)
+  let turn = to.azimuth - from.azimuth
+  if (turn > Math.PI) turn -= 2 * Math.PI
+  if (turn < -Math.PI) turn += 2 * Math.PI
+  const azimuth = from.azimuth + turn * t
+  const elevation = mix(from.elevation, to.elevation, t)
+  const radius = mix(from.radius, to.radius, t)
+  const flat = radius * Math.cos(elevation)
+  return {
+    look,
+    camera: [
+      look[0] + flat * Math.sin(azimuth),
+      look[1] + radius * Math.sin(elevation),
+      look[2] + flat * Math.cos(azimuth),
+    ],
+  }
+}
+
 /** Index of the chapter the page should show text for at this scroll position. */
 export function chapterAt(progress: number): number {
   return Math.min(CHAPTER_COUNT - 1, Math.max(0, Math.floor(clamp01(progress) * CHAPTER_COUNT)))
@@ -131,8 +169,7 @@ export function stageAt(progress: number): Stage {
   const a = CHAPTERS[lo]
   const b = CHAPTERS[hi]
   return {
-    camera: mixVec(a.camera, b.camera, t),
-    look: mixVec(a.look, b.look, t),
+    ...mixCamera(a, b, t),
     explode: mix(a.explode, b.explode, t),
     node: mix(a.node, b.node, t),
     link: mix(a.link, b.link, t),
@@ -195,6 +232,9 @@ export interface Part {
 export const RX_PARTS: readonly Part[] = [
   { name: "visor_red", move: [0, 0, 0.12], from: 0 },
   { name: "visor_green", move: [0, 0, 0.12], from: 0 },
+  // the screws that hold a visor travel with it
+  { name: "light_red_screws", move: [0, 0, 0.12], from: 0 },
+  { name: "light_green_screws", move: [0, 0, 0.12], from: 0 },
   { name: "lens_red", move: [0, 0, 0.085], from: 0 },
   { name: "lens_green", move: [0, 0, 0.085], from: 0 },
   { name: "flange_red", move: [0, 0, 0.055], from: 0 },
@@ -214,7 +254,13 @@ export function partProgress(part: Pick<Part, "from">, explode: number): number 
   return smooth(clamp01(explode - part.from))
 }
 
-/** Screws are left out of the exploded view: loose they would hang in the air. */
+/**
+ * The screws of the housing are one merged mesh in the model, so they cannot follow the parts they
+ * hold. While only the optics come out (explode up to 1) the housing is still together and its
+ * screws are where they belong; they are hidden when the housing itself comes apart (above 1),
+ * since loose they would hang in the air. (Screws that belong to a moving part are parts of their
+ * own, see RX_PARTS.)
+ */
 export function screwScale(explode: number): number {
-  return 1 - smooth(clamp01(explode / 0.35))
+  return 1 - smooth(clamp01((explode - 1) / 0.3))
 }
