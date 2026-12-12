@@ -93,8 +93,12 @@ def list_ports() -> list[tuple[str, str]]:
     return [(p.device, p.description or "") for p in sorted(serial_ports.comports())]
 
 
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
 def port_is_free(host: str, port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET  # "::", "::1" are IPv6
+    with socket.socket(family, socket.SOCK_STREAM) as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind((host, port))
@@ -141,8 +145,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     from config import settings
     from main import app, web_app_available
 
-    shown_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host  # noqa: S104
-    url = f"http://{shown_host}:{args.port}/"
+    shown_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(args.host, args.host)  # noqa: S104
+    url = f"http://{f'[{shown_host}]' if ':' in shown_host else shown_host}:{args.port}/"
     has_web = web_app_available(settings.web_dir)
 
     print("RED LIGHT / GREEN LIGHT control panel")
@@ -153,6 +157,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"  web app not found in {settings.web_dir}: only the API is served")
         print(f"  API    : {url}docs")
     print("  stop   : Ctrl+C\n")
+    if args.host not in LOOPBACK_HOSTS:
+        print(
+            f"WARNING: listening on {args.host}: other machines on the network can open the panel.\n"
+            "  There is no password: anyone who reaches it can start, stop and reconfigure the\n"
+            "  game. Use it only on a network you trust (the default --host 127.0.0.1 is local).\n"
+        )
 
     if has_web and not args.no_browser:
         threading.Thread(

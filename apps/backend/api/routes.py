@@ -95,6 +95,12 @@ async def select_source(selection: SourceSelection, coordinator: Coord) -> Sourc
     return await coordinator.select_source(selection)
 
 
+@router.get("/source/modes")
+async def get_source_modes(coordinator: Coord) -> list[str]:
+    """The source modes this server can open (mock and replay always; a CSI source if configured)."""
+    return [str(mode) for mode in coordinator.providers.modes()]
+
+
 @router.get("/source/datasets")
 async def get_datasets(coordinator: Coord) -> list[DatasetInfo]:
     """Server-side allowlisted replay datasets (IDs only, never filesystem paths)."""

@@ -52,6 +52,15 @@ export function ProductStory() {
   // drawn anything yet and gets a fresh try if the last one could not load the models.
   const [readyFor, setReadyFor] = useState<Quality | null>(null)
   const [failedAt, setFailedAt] = useState<Quality | null>(null)
+  // Coming BACK to a quality is a new canvas too (the keyed canvas of the old one is gone): forget
+  // what the earlier canvas of that quality reached, or the stand-in picture would hide while
+  // nothing is drawn yet. (Adjusting state while rendering, React's way for "reset on change".)
+  const [canvasQuality, setCanvasQuality] = useState(quality)
+  if (canvasQuality !== quality) {
+    setCanvasQuality(quality)
+    setReadyFor(null)
+    setFailedAt(null)
+  }
   const ready = readyFor === quality
   const failed = failedAt === quality
 

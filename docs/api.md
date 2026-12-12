@@ -16,6 +16,7 @@ Base prefix `/api` (existing `/api/status` preserved). Proposed contract v1; JSO
 | GET | /api/source | — | 200 SourceStatus |
 | POST | /api/source | source selection | 200 SourceStatus |
 | POST | /api/source/calibrate | — | 202 SourceStatus |
+| GET | /api/source/modes | — | 200 list of source modes this server can open |
 | GET | /api/players | — | 200 session participant list |
 | GET | /api/device | — | 200 DeviceStatus (404 `NO_DEVICE` when no controller is configured) |
 | POST | /api/device/virtual/link | `{"up": bool}` | 200 DeviceStatus; engineering aid, virtual controller only, disabled in production |
@@ -34,7 +35,7 @@ Configuration and source changes are allowed only in IDLE; if sourceMode changes
 }
 ```
 
-`POST /api/source` example: `{"mode":"replay","datasetId":"scenario-01"}`. Mock uses optional scenarioId; synthetic RF may use datasetId or a supported simulation scenario. IDs refer to server-side allowlisted assets, not user-provided filesystem paths. Physical uses configured adapter ID. `SourceStatus`: mode, sourceId, state (unconfigured/loading/calibrating/ready/error), capabilities (zoneMotion, personMotion, position, rawCsi), message (nullable). Source capability describes actual supported path, not merely the selected UI mode.
+`POST /api/source` example: `{"mode":"replay","datasetId":"scenario-01"}`. Mock uses optional scenarioId; synthetic RF may use datasetId or a supported simulation scenario. IDs refer to server-side allowlisted assets, not user-provided filesystem paths. Physical uses configured adapter ID. `/api/source/modes` lists `mock` and `replay` always, plus the CSI source the server was started with (`CSI_SOURCE`, launcher `--serial`/`--udp` → `physical`, `--simulated` → `simulation`); the server starts with that source, and if it cannot be opened it starts with mock and appends ` | <reason>` to the status message (the panel shows it as a warning). `SourceStatus`: mode, sourceId, state (unconfigured/loading/calibrating/ready/error), capabilities (zoneMotion, personMotion, position, rawCsi), message (nullable). Source capability describes actual supported path, not merely the selected UI mode.
 
 `POST /api/game/start` example: `{"players":[{"id":"player-01"}]}`. Player IDs unique in session. For A association of tracks with participant IDs must be configured and validated, or use an explicitly approved dynamic roster policy. A cannot be started on unverified identity mapping by default.
 

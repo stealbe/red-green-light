@@ -23,6 +23,8 @@ interface GameStore extends StreamState {
   connection: ConnectionStatus
   config: GameConfig | null
   datasets: DatasetInfo[]
+  /** The sources the server can open; mock and replay until it has said otherwise. */
+  sourceModes: SourceMode[]
   busy: boolean
   commandError: ErrorInfo | null
 
@@ -31,6 +33,7 @@ interface GameStore extends StreamState {
   applyEvent(event: ServerEvent): boolean
   loadConfig(): Promise<void>
   loadDatasets(): Promise<void>
+  loadSourceModes(): Promise<void>
   loadDevice(): Promise<void>
   setLink(up: boolean): Promise<void>
   start(): Promise<void>
@@ -75,8 +78,22 @@ export const useGameStore = create<GameStore>((set, get) => {
    * device.updated event, which can overtake the answer on a busy machine; the older answer must
    * never overwrite it, or the panel stays on the old state until the device changes again.
    */
-  function applyDeviceAnswer(before: DeviceStatus | null, answer: DeviceStatus): void {
-    if (get().device !== before) return // an event has replaced the state since the request began
+  // Requests can also overlap: their answers may come back in any order. Each request is numbered
+  // when it is sent; an answer is shown only if no newer answer is shown already.
+  let deviceRequests = 0
+  let shownRequest = 0
+  let shownAnswer: DeviceStatus | null = null
+
+  async function deviceRequest(send: () => Promise<DeviceStatus>): Promise<void> {
+    const ticket = ++deviceRequests
+    const before = get().device
+    const answer = await send()
+    if (ticket < shownRequest) return // a newer request's answer is already on screen
+    const now = get().device
+    // changed since the request was sent, and not by an answer of ours: a device.updated event
+    if (now !== before && now !== shownAnswer) return
+    shownRequest = ticket
+    shownAnswer = answer
     set({ device: answer, deviceReceivedAtMs: performance.now() })
   }
 
@@ -96,6 +113,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     connection: "connecting",
     config: null,
     datasets: [],
+    sourceModes: ["mock", "replay"],
     busy: false,
     commandError: null,
 
@@ -116,19 +134,22 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     async loadDevice() {
-      const before = get().device
       try {
-        applyDeviceAnswer(before, await getBackend().getDevice())
+        await deviceRequest(() => getBackend().getDevice())
       } catch {
         // No controller configured (404): the panel simply stays empty.
       }
     },
 
-    setLink: (up) =>
-      command(async () => {
-        const before = get().device
-        applyDeviceAnswer(before, await getBackend().setVirtualLink(up))
-      }),
+    setLink: (up) => command(() => deviceRequest(() => getBackend().setVirtualLink(up))),
+
+    async loadSourceModes() {
+      try {
+        set({ sourceModes: await getBackend().getSourceModes() })
+      } catch {
+        // an older server without /source/modes: keep mock and replay
+      }
+    },
 
     async loadDatasets() {
       try {

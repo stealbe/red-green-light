@@ -68,3 +68,69 @@ describe("the answer to a device request versus the device.updated event", () =>
     expect(useGameStore.getState().device?.connected).toBe(true)
   })
 })
+
+/** A backend whose every device request is answered when the test says so, in any order. */
+function backendWithManualAnswers() {
+  const answers: ((status: DeviceStatus) => void)[] = []
+  const next = () => new Promise<DeviceStatus>((resolve) => answers.push(resolve))
+  setBackend({ setVirtualLink: next, getDevice: next } as unknown as Backend)
+  return answers
+}
+
+describe("overlapping device requests", () => {
+  const older: DeviceStatus = { connected: false, display: null, errorCode: "OLDER" }
+  const newer: DeviceStatus = { connected: true, display: null, errorCode: "NEWER" }
+
+  it("the newer answer wins when the older one comes back last", async () => {
+    const answers = backendWithManualAnswers()
+    const first = useGameStore.getState().loadDevice()
+    const second = useGameStore.getState().loadDevice()
+    answers[1](newer)
+    await second
+    answers[0](older)
+    await first
+    expect(useGameStore.getState().device).toEqual(newer)
+  })
+
+  it("the newer answer wins when the older one comes back first", async () => {
+    const answers = backendWithManualAnswers()
+    const first = useGameStore.getState().loadDevice()
+    const second = useGameStore.getState().loadDevice()
+    answers[0](older)
+    await first
+    answers[1](newer)
+    await second
+    expect(useGameStore.getState().device).toEqual(newer)
+  })
+
+  it("an event between them still beats both answers", async () => {
+    const answers = backendWithManualAnswers()
+    const first = useGameStore.getState().loadDevice()
+    const second = useGameStore.getState().loadDevice()
+    answers[0](older)
+    await first
+    useGameStore.getState().applyEvent(deviceEvent(1, up))
+    answers[1](newer)
+    await second
+    expect(useGameStore.getState().device).toEqual(up)
+  })
+})
+
+describe("the sources the panel offers", () => {
+  it("are the ones the server reports (a CSI source when it was started with one)", async () => {
+    setBackend({ getSourceModes: async () => ["mock", "replay", "physical"] } as unknown as Backend)
+    await useGameStore.getState().loadSourceModes()
+    expect(useGameStore.getState().sourceModes).toEqual(["mock", "replay", "physical"])
+  })
+
+  it("stay mock and replay with an older server that cannot say", async () => {
+    useGameStore.setState({ sourceModes: ["mock", "replay"] })
+    setBackend({
+      getSourceModes: async () => {
+        throw new Error("404")
+      },
+    } as unknown as Backend)
+    await useGameStore.getState().loadSourceModes()
+    expect(useGameStore.getState().sourceModes).toEqual(["mock", "replay"])
+  })
+})
