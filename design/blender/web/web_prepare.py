@@ -30,7 +30,7 @@ os.makedirs(PREV, exist_ok=True)
 CFG = {
     'tx': {
         'root': 'RLGL_NODE_TX',
-        'groups': {'Antenna': 'rf', 'ESP32': 'board', 'Fasteners': 'fasteners', 'Lights': 'lights', 'Power': 'power', 'Printed': None},
+        'groups': {'Antenna': 'rf', 'ESP32': 'board', 'Fasteners': 'fasteners', 'Lights': 'lights', 'Power': 'power', 'Printed': 'printed'},
         'stl': {'SLEEVE': ('sleeve', 'printed'), 'LID': ('lid', 'printed'), 'BASE': ('base', 'printed')},
         'names': {('lights', 'e7951d'): 'role_ring', ('lights', 'cd1e1e'): 'power_led', ('lights', 'b2b6be'): 'led_leads', ('lights', 'd6b88c'): 'led_resistor',
                   ('rf', 'c8a03c'): 'sma_connector', ('rf', '141416'): 'antenna', ('rf', 'e8e8e2'): 'pigtail',
@@ -42,13 +42,14 @@ CFG = {
                   ('power', 'f5f5f6'): 'charger_usbc_shell', ('power', 'f4e5a7'): 'charger_usbc_contacts', ('power', '1a1a1a'): 'charger_usbc_plastic',
                   ('power', 'd2d1c7'): 'charger_smd_tin', ('power', '614537'): 'charger_smd_ceramic', ('power', '252424'): 'charger_ic'},
         'loose': {('power', '144696'): lambda o: 'battery_wrap' if o.dimensions.z > 0.04 else 'charger_pcb'},
+        'dedupe': ['printed'],
         'cap': 2200,
         'caps': {'sleeve': 12000, 'lid': 5500, 'base': 5500, 'screws': 2000, 'inserts': 1500, 'sma_connector': 2500, 'antenna': 1700, 'board_pcb': 6500, 'board_gold': 2500, 'board_ic_black': 3000, 'board_wroom_shield': 3000},
     },
     'rx': {
         'root': 'RLGL_RX_TOWER',
-        'groups': {'Batteries': 'batteries', 'Buzzer': 'buzzer', 'Charger': 'charger', 'Control': 'controls', 'Fasteners': 'fasteners', 'Feet': None, 'LED board': 'ledboard',
-                   'Light GREEN': None, 'Light RED': None, 'Printed': None, 'RX board': 'board'},
+        'groups': {'Batteries': 'batteries', 'Buzzer': 'buzzer', 'Charger': 'charger', 'Control': 'controls', 'Fasteners': 'fasteners', 'Feet': 'feet', 'LED board': 'ledboard',
+                   'Light GREEN': 'light_green', 'Light RED': 'light_red', 'Printed': 'shell', 'RX board': 'board'},
         'stl': {'BODY': ('body', 'shell'), 'FRONT_PANEL': ('front_panel', 'shell'), 'REAR_COVER': ('rear_cover', 'shell'), 'PARTITION': ('partition', 'shell'),
                 'HANDLE': ('handle', 'shell'), 'CELL_BAR': ('cell_bar', 'shell'), 'SLIDER_knob': ('slider_knob', 'controls'), 'PIPE_bezel': ('pipe_bezel', 'controls'),
                 'ACCENT_INLAY': ('accent_inlay', 'shell'),
@@ -61,10 +62,11 @@ CFG = {
                   ('board', '191919'): 'board_ic_black', ('board', 'f6f6f3'): 'board_led_white', ('board', 'f5f5f6'): 'board_usbc_shell',
                   ('batteries', 'cdcfd4'): 'battery_steel', ('batteries', 'b2b6be'): 'battery_tabs', ('batteries', 'ebebe4'): 'battery_ring', ('batteries', '144696'): 'battery_wrap'},
         'loose': {},
+        'dedupe': ['controls', 'feet', 'light_green', 'light_red', 'shell'],
         'cap': 2200,
         'caps': {'body': 18000, 'front_panel': 16000, 'rear_cover': 6000, 'handle': 4000, 'partition': 2500, 'cell_bar': 3000, 'lens_red': 3000, 'lens_green': 3000,
-                 'reflector_red': 5000, 'reflector_green': 5000, 'flange_red': 3000, 'flange_green': 3000, 'visor_red': 3000, 'visor_green': 3000,
-                 'screws': 6000, 'battery_steel': 4000, 'board_pcb': 6500, 'board_gold': 2500, 'board_ic_black': 3000},
+                 'reflector_red': 9000, 'reflector_green': 9000, 'flange_red': 3000, 'flange_green': 3000, 'visor_red': 3000, 'visor_green': 3000,
+                 'screws': 6000, 'light_red_screws': 6000, 'light_green_screws': 6000, 'battery_steel': 4000, 'board_pcb': 6500, 'board_gold': 2500, 'board_ic_black': 3000},
     },
 }
 C = CFG[DEV]
@@ -124,6 +126,51 @@ def decimate(o, cap):
     bpy.ops.object.modifier_apply(modifier=md.name)
 
 
+def dedupe(o, bvh, tol_m=0.00015, share=0.85):
+    """delete the loose pieces of o that lie on the printed (STL) parts: the STEP still carries an older copy of some of them"""
+    import bmesh as _bm
+    from mathutils import Vector as _V
+    bm = _bm.new()
+    bm.from_mesh(o.data)
+    _bm.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.faces.ensure_lookup_table()
+    bm.faces.index_update()
+    seen = set()
+    kill = []
+    for f0 in bm.faces:
+        if f0.index in seen:
+            continue
+        stack, comp, vs = [f0], [], {}
+        seen.add(f0.index)
+        while stack:
+            f = stack.pop()
+            comp.append(f)
+            for v in f.verts:
+                vs[v.index] = v.co.copy()
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        pts = list(vs.values())
+        step = max(1, len(pts) // 24)
+        pts = pts[::step]
+        near = 0
+        for v in pts:
+            h = bvh.find_nearest(v)
+            if h and h[3] is not None and h[3] < tol_m:
+                near += 1
+        if pts and near / float(len(pts)) >= share:
+            kill.extend(comp)
+    removed = len(kill)
+    if kill:
+        _bm.ops.delete(bm, geom=kill, context='FACES')
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.update()
+    return removed
+
+
 def box_uv(o, tile_m):
     """box projection by dominant normal axis, tile_m metres per uv unit (for the grain normal map)"""
     me = o.data
@@ -141,50 +188,90 @@ def box_uv(o, tile_m):
     bm.free()
 
 
-# ------------------------------------------------------------------ the grain normal map (tileable)
-def make_grain():
-    p = os.path.join(WORK, 'grain_normal.png')
-    n = 512
-    rng = np.random.default_rng(7)
-    h = rng.standard_normal((n, n))
-    F = np.fft.fft2(h)
-    fy = np.fft.fftfreq(n)[:, None]
-    fx = np.fft.fftfreq(n)[None, :]
-    r = np.sqrt(fx * fx + fy * fy)
-    F *= np.exp(-(r / 0.12) ** 2)                # soft fine grain
+# ------------------------------------------------------------------ textures (generated, tileable, 512 px)
+def _noise(n, seed, cutoff_u, cutoff_v=None):
+    """tileable noise, low-pass filtered with a (possibly anisotropic) gaussian; unit std"""
+    rng = np.random.default_rng(seed)
+    F = np.fft.fft2(rng.standard_normal((n, n)))
+    fu = np.fft.fftfreq(n)[None, :]
+    fv = np.fft.fftfreq(n)[:, None]
+    cv = cutoff_v if cutoff_v is not None else cutoff_u
+    F *= np.exp(-((fu / cutoff_u) ** 2 + (fv / cv) ** 2))
     h = np.real(np.fft.ifft2(F))
-    h = (h - h.mean()) / (h.std() + 1e-9)
-    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
-    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5
-    k = 0.8
-    nx, ny, nz = -gx * k, -gy * k, np.ones_like(h)
-    l = np.sqrt(nx * nx + ny * ny + nz * nz)
-    img = np.stack([nx / l * 0.5 + 0.5, ny / l * 0.5 + 0.5, nz / l * 0.5 + 0.5, np.ones_like(h)], -1)
-    im = bpy.data.images.new('grain_normal', n, n, alpha=False, float_buffer=False)
-    im.pixels.foreach_set(img[::-1].astype(np.float32).ravel())
-    im.filepath_raw = p
-    im.file_format = 'PNG'
+    return (h - h.mean()) / (h.std() + 1e-9)
+
+
+def _save_image(name, rgba, fmt):
+    """rgba: float array (n, n, 4) in 0..1, row 0 = bottom. Written to _work/tex, loaded back (so the packed bytes are the file bytes), packed."""
+    n = rgba.shape[0]
+    d = os.path.join(WORK, 'tex')
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name + ('.jpg' if fmt == 'JPEG' else '.png'))
+    im = bpy.data.images.new(name + '_gen', n, n, alpha=False, float_buffer=False)
+    im.pixels.foreach_set(rgba.astype(np.float32).ravel())
+    im.filepath_raw = path
+    im.file_format = fmt
+    bpy.context.scene.render.image_settings.quality = 92
     im.save()
+    bpy.data.images.remove(im)
+    im = bpy.data.images.load(path)
+    im.name = name
     im.colorspace_settings.name = 'Non-Color'
     im.pack()
     return im
 
 
-GRAIN = None
+IMAGES = {}
 
 
-def grain_image():
-    global GRAIN
-    if GRAIN is None:
-        GRAIN = make_grain()
-    return GRAIN
+def image(kind):
+    if kind in IMAGES:
+        return IMAGES[kind]
+    n = 512
+    one = np.ones((n, n))
+    if kind == 'n_peel':                                  # fine "orange peel" of printed / moulded plastic
+        h = 0.9 * _noise(n, 7, 0.07) + 0.1 * _noise(n, 8, 0.22)
+        gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
+        gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5
+        nx, ny, nz = -gx * 0.9, -gy * 0.9, one
+        l = np.sqrt(nx * nx + ny * ny + nz * nz)
+        rgba = np.stack([nx / l * 0.5 + 0.5, ny / l * 0.5 + 0.5, nz / l * 0.5 + 0.5, one], -1)
+        fmt = 'PNG'
+    else:
+        # packed glTF metallic-roughness: R unused, G roughness, B metallic
+        if kind == 'orm_plastic':
+            g = 0.50 + 0.035 * _noise(n, 11, 0.04) + 0.008 * _noise(n, 12, 0.20)
+            b = 0.0 * one
+        elif kind == 'orm_rubber':
+            g = 0.86 + 0.030 * _noise(n, 13, 0.05) + 0.010 * _noise(n, 14, 0.2)
+            b = 0.0 * one
+        elif kind == 'orm_anodized':                      # brushed along u: long in u, short in v
+            g = 0.36 + 0.07 * _noise(n, 15, 0.012, 0.35) + 0.025 * _noise(n, 16, 0.05, 0.4)
+            b = 1.0 * one
+        else:
+            raise KeyError(kind)
+        g = np.clip(g, 0.02, 1.0)
+        rgba = np.stack([one, g, b, one], -1)
+        fmt = 'JPEG'
+    IMAGES[kind] = _save_image(kind, rgba, fmt)
+    return IMAGES[kind]
 
 
 # ------------------------------------------------------------------ materials
 MATS = {}
 
 
-def pbr(name, color, rough=0.5, metal=0.0, coat=0.0, coat_rough=0.12, emis=None, emis_k=0.0, alpha=1.0, grain=0.0, sheen=0.0, ior=1.45, spec=0.5):
+def _tex(nt, kind, noncolor=True):
+    t = nt.nodes.new('ShaderNodeTexImage')
+    t.image = image(kind)
+    t.interpolation = 'Linear'
+    t.extension = 'REPEAT'
+    return t
+
+
+def pbr(name, color, rough=0.5, metal=0.0, coat=0.0, coat_rough=0.12, emis=None, emis_k=0.0, sheen=0.0, ior=1.46, spec=0.5,
+        trans=0.0, aniso=0.0, orm=None, peel=0.0):
+    """glTF-exportable Principled material. orm: 'orm_plastic' | 'orm_rubber' | 'orm_anodized' (roughness/metal from a map, scalars ignored); peel: normal-map strength"""
     if name in MATS:
         return MATS[name]
     m = bpy.data.materials.new(name)
@@ -196,27 +283,29 @@ def pbr(name, color, rough=0.5, metal=0.0, coat=0.0, coat_rough=0.12, emis=None,
     b.inputs['Roughness'].default_value = rough
     b.inputs['Metallic'].default_value = metal
     b.inputs['IOR'].default_value = ior
-    for k, v in (('Coat Weight', coat), ('Coat Roughness', coat_rough), ('Sheen Weight', sheen), ('Specular IOR Level', spec)):
+    for k, v in (('Coat Weight', coat), ('Coat Roughness', coat_rough), ('Sheen Weight', sheen), ('Specular IOR Level', spec),
+                 ('Transmission Weight', trans), ('Anisotropic', aniso)):
         if k in b.inputs:
             b.inputs[k].default_value = v
     if emis is not None:
         b.inputs['Emission Color'].default_value = hex_lin(emis) if isinstance(emis, str) else list(emis) + [1.0]
         b.inputs['Emission Strength'].default_value = emis_k
-    if alpha < 1.0:
-        b.inputs['Alpha'].default_value = alpha
-        try:
-            m.surface_render_method = 'BLENDED'
-        except Exception:
-            m.blend_method = 'BLEND'
-    if grain > 0:
-        t = nt.nodes.new('ShaderNodeTexImage')
-        t.image = grain_image()
-        t.interpolation = 'Linear'
-        t.extension = 'REPEAT'
+    uv = False
+    if orm:
+        t = _tex(nt, orm)
+        s = nt.nodes.new('ShaderNodeSeparateColor')
+        nt.links.new(t.outputs['Color'], s.inputs['Color'])
+        nt.links.new(s.outputs['Green'], b.inputs['Roughness'])
+        nt.links.new(s.outputs['Blue'], b.inputs['Metallic'])
+        uv = True
+    if peel > 0:
+        t = _tex(nt, 'n_peel')
         nm = nt.nodes.new('ShaderNodeNormalMap')
-        nm.inputs['Strength'].default_value = grain
+        nm.inputs['Strength'].default_value = peel
         nt.links.new(t.outputs['Color'], nm.inputs['Color'])
         nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+        uv = True
+    m['uv'] = uv
     m.diffuse_color = rgb
     MATS[name] = m
     return m
@@ -227,61 +316,57 @@ STEELISH = {'cbcbcb', 'cdcfd4', 'b2b6be', 'c0c0c0', 'cccccc', 'a0a0a0', 'b2b2b2'
 
 
 def material_for(part, group, hx):
-    """PBR recipe by part / group / the colour the STEP carries"""
-    # ---- printed parts
-    if part in ('sleeve',):
-        return pbr('M_graphite', '27282b', 0.52, grain=0.35, coat=0.08, coat_rough=0.35, sheen=0.0)
-    if part in ('lid', 'base'):
-        return pbr('M_graphite_light', '353639', 0.5, grain=0.35, coat=0.08, coat_rough=0.35)
-    if part == 'role_ring':
-        return pbr('M_role_ring', 'e7951d', 0.22, coat=0.4, coat_rough=0.08, emis='e7951d', emis_k=0.6)
+    """PBR recipe by part / group / the colour the STEP carries (tuned for three.js with a room environment, see README)"""
+    # ---- printed shell: satin graphite PETG, orange-peel grain, micro roughness variation, a thin clear coat for the broad highlight
+    if part in ('sleeve', 'body', 'cell_bar', 'partition'):
+        return pbr('M_graphite', '2a2b2f', orm='orm_plastic', peel=0.07, coat=0.12, coat_rough=0.28)
+    if part in ('lid', 'base', 'front_panel', 'rear_cover'):
+        return pbr('M_graphite_light', '38393d', orm='orm_plastic', peel=0.07, coat=0.12, coat_rough=0.28)
+    # ---- lights
+    if part == 'role_ring':                              # translucent amber diffuser over the WS2812: the page drives the emissive part
+        return pbr('M_role_ring', 'e0861a', rough=0.22, coat=0.8, coat_rough=0.06, trans=0.35, ior=1.5, emis='ff8a10', emis_k=0.18)
     if part == 'power_led':
-        return pbr('M_led_power', 'cd1e1e', 0.12, coat=0.5, coat_rough=0.05, emis='ff2a1a', emis_k=3.0)
-    if part in ('led_leads', 'screws', 'inserts', 'sma_connector'):
-        return pbr('M_metal_' + part, hx, 0.3, metal=1.0)
-    if part == 'antenna':
-        return pbr('M_rubber_antenna', '141416', 0.62, grain=0.2, sheen=0.3)
-    if part == 'pigtail':
-        return pbr('M_cable_white', 'e8e8e2', 0.55)
-    if part in ('body', 'cell_bar', 'partition'):
-        return pbr('M_graphite', '27282b', 0.52, grain=0.35, coat=0.08, coat_rough=0.35)
-    if part in ('front_panel', 'rear_cover'):
-        return pbr('M_graphite_light', '353639', 0.5, grain=0.35, coat=0.08, coat_rough=0.35)
-    if part == 'handle':
-        return pbr('M_black_anodized', '1c1c1e', 0.34, metal=0.85, grain=0.12)
-    if part == 'slider_knob':
-        return pbr('M_knob_orange', 'ff6800', 0.4, coat=0.2, grain=0.2)
-    if part == 'accent_inlay':
-        return pbr('M_accent_amber', 'e7951d', 0.28, metal=0.9)
-    if part.startswith('foot_'):
-        return pbr('M_rubber_foot', '151517', 0.9, grain=0.4)
-    if part == 'pipe_bezel':
-        return pbr('M_black_plastic', '19191c', 0.45, grain=0.2)
+        return pbr('M_led_power', 'c81414', rough=0.10, coat=0.8, coat_rough=0.04, trans=0.5, ior=1.55, emis='ff1408', emis_k=1.3)
     if part == 'lens_red':
-        return pbr('M_lens_red', 'cd1e1e', 0.1, coat=0.6, coat_rough=0.05, emis='ff2a1a', emis_k=0.8, alpha=0.78)
+        return pbr('M_lens_red', 'd01c1c', rough=0.06, coat=0.5, coat_rough=0.03, trans=0.85, ior=1.5, emis='ff2010', emis_k=0.55)
     if part == 'lens_green':
-        return pbr('M_lens_green', '28b950', 0.1, coat=0.6, coat_rough=0.05, emis='30ff6a', emis_k=0.8, alpha=0.78)
-    if part.startswith('reflector_'):
-        return pbr('M_reflector', 'cbcbcb', 0.18, metal=1.0)
+        return pbr('M_lens_green', '1fb54a', rough=0.06, coat=0.5, coat_rough=0.03, trans=0.85, ior=1.5, emis='20ff60', emis_k=0.55)
+    if part.startswith('reflector_'):                    # polished mirror cup
+        return pbr('M_reflector', 'd8d8dc', rough=0.07, metal=1.0)
     if part.startswith('flange_'):
-        return pbr('M_flange_white', 'f6f6f7', 0.5, grain=0.15)
-    if part.startswith('visor_'):
-        return pbr('M_visor_black', '121213', 0.5, grain=0.25)
-    # ---- generic by colour
+        return pbr('M_flange_white', 'f0f0f2', rough=0.45, coat=0.2, coat_rough=0.2, orm=None, peel=0.0)
+    if part.startswith('visor_') or part == 'pipe_bezel':
+        return pbr('M_black_plastic', '141416', orm='orm_plastic', peel=0.16, coat=0.18, coat_rough=0.2)
+    # ---- metals and rubber
+    if part == 'handle':                                 # black anodised aluminium, brushed along the rod
+        return pbr('M_black_anodized', '26262a', orm='orm_anodized', aniso=0.65, spec=0.6)
+    if part in ('led_leads', 'screws', 'inserts', 'sma_connector') or part.endswith('_screws'):
+        return pbr('M_metal_' + (part if not part.endswith('_screws') else 'screws'), hx, rough=0.28, metal=1.0)
+    if part == 'accent_inlay':
+        return pbr('M_accent_amber', 'e7951d', rough=0.22, metal=1.0, coat=0.3, coat_rough=0.1)
+    if part == 'slider_knob':
+        return pbr('M_knob_orange', 'ff6a00', rough=0.30, coat=0.5, coat_rough=0.1)
+    if part == 'antenna':                                # silicone antenna sleeve, satin black
+        return pbr('M_rubber_antenna', '0e0e10', rough=0.45, coat=0.15, coat_rough=0.35, orm=None, peel=0.0)
+    if part == 'pigtail':
+        return pbr('M_cable_white', 'e8e8e2', rough=0.45, coat=0.15, coat_rough=0.3)
+    if part.startswith('foot_'):
+        return pbr('M_rubber_foot', '0f0f11', orm='orm_rubber', peel=0.30, sheen=0.5, ior=1.4, spec=0.3)
+    # ---- generic by colour (board, modules, wiring)
     key = 'M_%s' % hx
-    if hx in GOLD:
-        return pbr(key, hx, 0.3, metal=1.0)
-    if group == 'wiring':
-        return pbr('M_wire_' + hx, hx, 0.55, coat=0.15, coat_rough=0.3)
-    if hx in STEELISH:
-        return pbr(key, hx, 0.32, metal=1.0)
-    if hx in ('447766', '144696'):                        # soldermask / cell wrap / module PCB: glossy lacquer
-        return pbr(key, hx, 0.42, coat=0.35, coat_rough=0.2)
-    if hx in ('191919', '1a1a1a', '1c1c1e', '232326', '262525', '252424', '141416', '3d3a3a', '282626', '1c1c1e', '121213', '19191c'):
-        return pbr(key, hx, 0.5, coat=0.1, coat_rough=0.3)
-    if hx in ('f6f6f3', 'ffffff', 'f5f5f6', 'e8e8e2', 'fbfaf5', 'fdfcf3'):
-        return pbr(key, hx, 0.55)
-    return pbr(key, hx, 0.5)
+    if hx in GOLD:                                       # ENIG pads, brass
+        return pbr(key, hx, rough=0.26, metal=1.0)
+    if group == 'wiring':                                # wire insulation: slightly glossy
+        return pbr('M_wire_' + hx, hx, rough=0.38, coat=0.25, coat_rough=0.15)
+    if hx in STEELISH:                                   # tinned / nickel / steel
+        return pbr(key, hx, rough=0.34, metal=1.0)
+    if hx in ('447766', '144696'):                       # solder mask / cell wrap: lacquered
+        return pbr(key, hx, rough=0.38, coat=0.6, coat_rough=0.08)
+    if hx in ('191919', '1a1a1a', '1c1c1e', '232326', '262525', '252424', '141416', '3d3a3a', '282626', '121213', '19191c'):   # epoxy mould / black plastic
+        return pbr(key, hx, rough=0.42, coat=0.2, coat_rough=0.2)
+    if hx in ('f6f6f3', 'ffffff', 'f5f5f6', 'e8e8e2', 'fbfaf5', 'fdfcf3'):                                                        # silkscreen / white plastic
+        return pbr(key, hx, rough=0.5)
+    return pbr(key, hx, rough=0.48, coat=0.1, coat_rough=0.3)
 
 
 # ------------------------------------------------------------------ build
@@ -410,6 +495,26 @@ def run_build():
         o['hex'] = ''
         final.append(o)
     bpy.context.view_layer.update()
+    if C.get('dedupe'):
+        from mathutils.bvhtree import BVHTree
+        stl_objs = [x for x in final if x['hex'] == '' and x['grp2'] not in ('wiring',)]
+        bmx = bmesh.new()
+        for x in stl_objs:
+            bmx.from_mesh(x.data)
+        bmesh.ops.triangulate(bmx, faces=bmx.faces[:])
+        bvh = BVHTree.FromBMesh(bmx)
+        bmx.free()
+        for x in list(final):
+            if x['hex'] != '' and x['grp2'] in C['dedupe']:
+                n = dedupe(x, bvh)
+                if n:
+                    print('B dedupe %s: removed %d faces that duplicate a printed part' % (x.name, n))
+                if not x.data.polygons:
+                    final.remove(x)
+                    bpy.data.objects.remove(x)
+                elif x['grp2'] != 'controls':
+                    x.name = x.data.name = ('%s_screws' % x['grp2']) if x['hex'] in STEELISH else ('%s_hardware_%s' % (x['grp2'], x['hex']))
+                    print('B kept from a printed-part group: %s faces %d dims(mm) %.1f %.1f %.1f' % (x.name, faces(x), x.dimensions.x * 1000, x.dimensions.y * 1000, x.dimensions.z * 1000))
     # report
     for o in sorted(final, key=lambda x: -faces(x)):
         d = o.dimensions
@@ -423,8 +528,8 @@ def run_build():
         mat = material_for(o.name, o['grp2'], o['hex'])
         o.data.materials.clear()
         o.data.materials.append(mat)
-        if mat.node_tree.nodes.get('Normal Map'):
-            box_uv(o, 0.006)
+        if mat.get('uv'):
+            box_uv(o, 0.014)
     # hierarchy
     root = bpy.data.objects.new(C['root'], None)
     bpy.context.scene.collection.objects.link(root)
