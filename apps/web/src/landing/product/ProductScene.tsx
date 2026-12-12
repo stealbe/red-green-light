@@ -76,7 +76,11 @@ function addShadow(device: Object3D, size: number, texture: CanvasTexture) {
   device.add(disc)
 }
 
-/** Image based lighting from a built-in room: no file, no network. Full quality only. */
+/**
+ * Image based lighting from a built-in room: no file, no network, made once. Both qualities need
+ * it: the screws, the reflectors and the handle are metal, and a metal shows what it reflects;
+ * with lamps alone it is black except for a tiny highlight.
+ */
 function Environment() {
   const gl = useThree((s) => s.gl)
   const target = useMemo(() => {
@@ -499,9 +503,10 @@ export default function ProductScene({
       }}
     >
       <FrameDriver fps={profile.fps} slowMs={SLOW_MS[quality]} onSlow={onSlow} isBusy={isBusy} />
-      {profile.richLighting && <Environment />}
-      <hemisphereLight args={["#cbd5e1", "#1b1b22", profile.richLighting ? 0.35 : 1.1]} />
-      <directionalLight position={[0.6, 0.8, 1.0]} intensity={profile.richLighting ? 1.7 : 2.0} />
+      {/* the same light in both qualities (lite only draws fewer pixels and skips the lens glow) */}
+      <Environment />
+      <hemisphereLight args={["#cbd5e1", "#1b1b22", 0.35]} />
+      <directionalLight position={[0.6, 0.8, 1.0]} intensity={1.7} />
       <directionalLight position={[-0.8, 0.4, -0.6]} intensity={0.9} color="#93c5fd" />
       <Framing />
       <Devices
