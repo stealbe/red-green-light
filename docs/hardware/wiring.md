@@ -18,7 +18,7 @@ No soldering and no electronics knowledge needed: everything plugs into a breadb
 | 2 | Power the sender from any USB charger, 3–6 m from the receiver. |
 | 3 | Plug the receiver's port labelled **UART** into the PC. This is the CP2102 bridge on UART0; the stream runs at 921600 baud. |
 | 4 | On the PC find the serial port (Windows `COMx` in Device Manager; Linux `/dev/ttyUSB0`). |
-| 5 | Start the control panel with `start.cmd --serial <port>` (`./start.sh` on Linux, macOS; from the sources: the backend with `CSI_SOURCE=serial CSI_SERIAL_PORT=<port>`). A yellow warning in the panel means the port could not be opened. |
+| 5 | Start the backend with `CSI_SOURCE=serial CSI_SERIAL_PORT=<port>`. |
 
 The second USB-C port ("USB", native) is not used by this firmware; do not connect both ports to
 the same PC for CSI.
