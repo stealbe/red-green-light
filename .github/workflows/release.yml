@@ -3,7 +3,7 @@ name: Release
 # One release = one kit: the firmware for the boards and the files for printing both devices.
 #   git tag v0.1.0 && git push origin v0.1.0
 # The tag builds both parts (build-firmware.yml, build-print.yml) and publishes a single GitHub
-# release with three files. workflow_dispatch does the same without publishing: the archives end up
+# release with four files. workflow_dispatch does the same without publishing: the archives end up
 # as workflow artifacts, which is a way to try a build.
 
 on:
@@ -41,9 +41,16 @@ jobs:
     with:
       version: ${{ needs.version.outputs.value }}
 
+  host:
+    name: Control panel
+    needs: version
+    uses: ./.github/workflows/build-host.yml
+    with:
+      version: ${{ needs.version.outputs.value }}
+
   publish:
     name: Publish the release
-    needs: [version, firmware, print]
+    needs: [version, firmware, print, host]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
@@ -63,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           v="$V"
-          for f in "rlgl-csi-firmware-${v}.zip" "rlgl-receiver-print-${v}.zip" "rlgl-transmitter-print-${v}.zip"; do
+          for f in "rlgl-host-${v}.zip" "rlgl-csi-firmware-${v}.zip" "rlgl-receiver-print-${v}.zip" "rlgl-transmitter-print-${v}.zip"; do
             test -s "kit/${f}" || { echo "missing ${f}"; exit 1; }
           done
           ls -l kit

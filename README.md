@@ -47,15 +47,37 @@ on real hardware is **not yet measured**.
 
 ## Run it locally
 
-Requirements: Git, Node.js 24, npm, uv, Python 3.12, Windows PowerShell.
+### Just run it (no git, no Node.js)
+
+Download `rlgl-host-<version>.zip` from the
+[Releases page](https://github.com/stealbe/red-green-light/releases) (a few MB), unpack it and start it:
+
+| System | How |
+|---|---|
+| Windows | double-click `start.cmd` |
+| Linux, macOS | `./start.sh` |
+
+The only thing it needs is [`uv`](https://docs.astral.sh/uv/) (one command, the script tells you:
+`winget install --id astral-sh.uv -e` on Windows); it fetches Python 3.12 and the libraries itself on
+the first start. The browser opens on the control panel at `http://127.0.0.1:8000/`. Without any
+hardware it uses a built-in mock source, so the game works out of the box. For a real receiver:
+`start.cmd --list-ports`, then `start.cmd --serial COM7` (`--help` lists every flag).
+
+### From the sources (development)
+
+Requirements: Git, Node.js 24, npm, uv, Python 3.12, Windows PowerShell. The repository includes the
+CAD files and is large; for development only the code is needed:
 
 ```powershell
-git clone https://github.com/stealbe/red-green-light.git
+git clone --filter=blob:none --sparse https://github.com/stealbe/red-green-light.git
 cd red-green-light
+git sparse-checkout set apps core scripts simulation docs firmware tools .github
 git switch dev
 .\scripts\setup.ps1      # installs dependencies
 .\scripts\dev.ps1        # starts the web app and the backend
 ```
+
+(Plain `git clone` works too and also downloads `design/`, the CAD of both devices.)
 
 | Service | URL |
 |---|---|
@@ -65,8 +87,6 @@ git switch dev
 
 Copy the `.env.example` files to `.env` in `apps/web` and `apps/backend` if you want to change
 settings. Never commit `.env` files.
-
-Without any hardware the backend uses a built-in mock source, so the game works out of the box.
 
 ## Build the device
 

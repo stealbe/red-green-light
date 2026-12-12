@@ -1,0 +1,52 @@
+name: Build host package
+
+# Builds the web app and packs it with the backend into one small archive that runs with `uv` alone
+# (no git, no Node.js): see tools/pack_host.py and tools/host/. It does not publish anything: the
+# release workflow (release.yml) calls this one and attaches the archive to the release. Run by
+# hand (workflow_dispatch) to get the archive as a workflow artifact.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version used in file names, e.g. v0.1.0"
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Build the web app and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Build the web app
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          python3 tools/pack_host.py "${VERSION:-dev-${GITHUB_SHA::7}}" --out out
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-host
+          path: out/rlgl-host-*.zip
+          if-no-files-found: error
