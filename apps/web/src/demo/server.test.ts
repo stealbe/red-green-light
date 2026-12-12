@@ -216,6 +216,31 @@ describe("mode A", () => {
     expect(snapshot.players[1]).toMatchObject({ status: "active", position: { y: 0 } })
   })
 
+  it("nobody walks during the countdown; a button held into GREEN starts walking then", async () => {
+    const ctx = setup({ config: { ...FAST, greenMinMs: 20_000, greenMaxMs: 20_000 } })
+    await startA(ctx)
+    ctx.runTo(100) // countdown (0..1000)
+    ctx.server.driveLane("track-1", { moving: true })
+    ctx.runTo(950)
+    const lab = ctx.server.lab.summary().links.find((l) => l.id === "track-1")
+    expect(lab).toMatchObject({ y: 0, moving: false }) // the radio channel sees nobody walking
+    ctx.runTo(2500) // GREEN, still holding
+    expect(ctx.server.lab.summary().links.find((l) => l.id === "track-1")?.y).toBeGreaterThan(1)
+  })
+
+  it("once someone has won, the other player can no longer walk", async () => {
+    const ctx = setup({ config: { ...FAST, greenMinMs: 20_000, greenMaxMs: 20_000 } })
+    await startA(ctx)
+    ctx.runTo(1100)
+    ctx.server.driveLane("track-1", { moving: true })
+    ctx.run(7000)
+    expect(ctx.server["snapshot"]().result).toMatchObject({ reason: "winner", winnerId: "1" })
+    ctx.server.driveLane("track-2", { moving: true })
+    ctx.run(2000)
+    const other = ctx.server.lab.summary().links.find((l) => l.id === "track-2")
+    expect(other).toMatchObject({ y: 0, moving: false })
+  })
+
   it("an eliminated player stops dead and ignores the controls until the next round", async () => {
     const ctx = setup()
     await startA(ctx)

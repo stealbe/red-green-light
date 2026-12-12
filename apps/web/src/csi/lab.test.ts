@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SCENE } from "@/features/game/scene"
-import { CALIBRATION_MS, T_MOVE, T_STILL, WALK_SPEED_MS } from "./constants"
+import { CALIBRATION_MS, COLS, N_SUB, T_MOVE, T_STILL, WALK_SPEED_MS } from "./constants"
 import { classify } from "./detector"
 import { CsiLab, STATE_CALIBRATING, STATE_MOVE } from "./lab"
 
@@ -84,6 +84,29 @@ describe("detection", () => {
     expect(only(lab).state).not.toBe("still") // the window still holds motion: detection lags
     runFor(lab, t, 600)
     expect(only(lab).state).toBe("still")
+  })
+
+  it("with the receiver's link down nothing is measured: empty channel, UNKNOWN, no decisions", () => {
+    const lab = readyLab()
+    let t = runFor(lab, 0, 1000)
+    lab.drainDecisions()
+    lab.setMoving("zone", true)
+    lab.setSignal(false)
+    t = runFor(lab, t, 1000)
+    expect(only(lab).state).toBe("unknown")
+    expect(lab.drainDecisions()).toEqual([])
+    const view = lab.view("zone")!
+    let lit = 0
+    for (let c = 1; c <= 50; c++) {
+      const col = (view.head - c + COLS) % COLS
+      for (let k = 0; k < N_SUB; k++) if (view.heat[col * N_SUB + k] !== 0) lit++
+    }
+    expect(lit).toBe(0) // no jitter at all in the last half second: there is no data
+    expect(only(lab).y).toBeGreaterThan(0) // the person still walked
+    lab.setSignal(true)
+    runFor(lab, t, 400)
+    expect(only(lab).state).toBe("move") // measured again
+    expect(lab.drainDecisions().length).toBeGreaterThan(0)
   })
 
   it("moderate interference makes the detector admit it cannot tell (UNKNOWN)", () => {

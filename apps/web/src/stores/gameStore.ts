@@ -80,13 +80,21 @@ export const useGameStore = create<GameStore>((set, get) => {
    */
   // Requests can also overlap: their answers may come back in any order. Each request is numbered
   // when it is sent; an answer is shown only if no newer answer is shown already.
+  let linkChanges: Promise<unknown> = Promise.resolve()
+  let sourceModeRequests = 0
   let deviceRequests = 0
   let shownRequest = 0
   let shownAnswer: DeviceStatus | null = null
 
-  async function deviceRequest(send: () => Promise<DeviceStatus>): Promise<void> {
-    const ticket = ++deviceRequests
-    const before = get().device
+  /** Numbers a request and notes what was shown when it was made (not when it is sent). */
+  function deviceTicket() {
+    return { ticket: ++deviceRequests, before: get().device }
+  }
+
+  async function deviceRequest(
+    send: () => Promise<DeviceStatus>,
+    { ticket, before } = deviceTicket(),
+  ): Promise<void> {
     const answer = await send()
     if (ticket < shownRequest) return // a newer request's answer is already on screen
     const now = get().device
@@ -141,14 +149,27 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
     },
 
-    setLink: (up) => command(() => deviceRequest(() => getBackend().setVirtualLink(up))),
+    // One link change at a time: the next is sent only after the previous one was answered, so the
+    // server applies them in the order they were made and the last answer is the server's state.
+    setLink: (up) =>
+      command(() => {
+        const made = deviceTicket()
+        const run = linkChanges.then(() =>
+          deviceRequest(() => getBackend().setVirtualLink(up), made),
+        )
+        linkChanges = run.catch(() => undefined)
+        return run
+      }),
 
     async loadSourceModes() {
+      const ticket = ++sourceModeRequests
+      let modes: SourceMode[]
       try {
-        set({ sourceModes: await getBackend().getSourceModes() })
+        modes = await getBackend().getSourceModes()
       } catch {
-        // an older server without /source/modes: keep mock and replay
+        modes = ["mock", "replay"] // an older server without /source/modes
       }
+      if (ticket === sourceModeRequests) set({ sourceModes: modes }) // a newer request decides
     },
 
     async loadDatasets() {

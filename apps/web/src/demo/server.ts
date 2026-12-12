@@ -37,6 +37,8 @@ import {
 import { DEMO_CONFIG, validateConfig } from "./validate"
 
 const RUNNING = new Set(["countdown", "green", "red_grace", "red"])
+/** Phases in which the visitor's "move" makes the simulated person walk. */
+const WALKABLE = new Set(["idle", "green", "red_grace", "red"])
 const DETECTION_INTERVAL_MS = 200
 /** Phase codes the radio-channel views use to colour their time axis. */
 const PHASE_CODE = { idle: 0, countdown: 1, green: 2, red_grace: 3, red: 4, finished: 5 } as const
@@ -81,6 +83,8 @@ export class DemoServer implements Backend {
   private readonly lastDetection = new Map<string, number>()
   private lastDeviceKey: string | null = null
   private timer: ReturnType<typeof setInterval> | null = null
+  /** Lanes whose "move" the visitor is holding (see driveLane). */
+  private readonly wantsToMove = new Map<string, boolean>()
 
   constructor(options: DemoOptions = {}) {
     this.clock = options.clock ?? monotonicClock
@@ -115,6 +119,7 @@ export class DemoServer implements Backend {
     this.updateSourceReadiness()
     this.publishDomain(this.engine.tick())
     this.freezeOutPlayers()
+    this.applyMotion()
     if (!this.isRunning() || !this.sourceRunning) return
     const poll: PollResult = this.source.poll(this.engine.sessionTimeMs())
     for (const raw of poll.observations) {
@@ -122,6 +127,7 @@ export class DemoServer implements Backend {
       this.ingest(raw)
     }
     this.freezeOutPlayers()
+    this.applyMotion()
     if (poll.ended && this.isRunning()) this.sourceLost("The source stream ended.")
     if (!this.isRunning()) this.sourceRunning = false
   }
@@ -176,10 +182,28 @@ export class DemoServer implements Backend {
     return this.source instanceof CsiSource ? this.source.laneIds() : []
   }
 
-  /** Make the simulated person in a lane walk or stand still (only the CSI source reacts). */
+  /**
+   * The visitor holds or releases "move" for a lane (only the CSI source reacts). This is what the
+   * visitor WANTS; whether the person in the room walks also depends on the phase (applyMotion):
+   * nobody walks during the countdown or after the round is over, and a button still held when
+   * GREEN comes makes the person start walking then.
+   */
   driveLane(lane: string, change: { moving?: boolean }): void {
-    if (this.source instanceof CsiSource && change.moving !== undefined) {
-      this.lab.setMoving(lane, change.moving)
+    if (!(this.source instanceof CsiSource) || change.moving === undefined) return
+    this.wantsToMove.set(lane, change.moving)
+    this.applyMotion()
+  }
+
+  /** Before a round (to try the channel), and in GREEN / RED: the phases a player may act in. */
+  private walkingAllowed(): boolean {
+    return WALKABLE.has(this.engine.currentPhase)
+  }
+
+  private applyMotion(): void {
+    if (!(this.source instanceof CsiSource)) return
+    const allowed = this.walkingAllowed()
+    for (const lane of this.source.laneIds()) {
+      this.lab.setMoving(lane, allowed && (this.wantsToMove.get(lane) ?? false))
     }
   }
 
@@ -278,6 +302,8 @@ export class DemoServer implements Backend {
   }
 
   async setVirtualLink(up: boolean): Promise<DeviceStatus> {
+    // the CSI receiver is the tower: when its link is down, its measurements are gone too
+    this.lab.setSignal(up)
     this.publishDevice(this.device.setLink(up))
     return this.device.status()
   }

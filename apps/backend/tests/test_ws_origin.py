@@ -32,6 +32,8 @@ def test_pages_from_this_machine_or_the_panel_itself_are_allowed(origin, host):
         ("http://192.168.1.99:8000", "192.168.1.20:8000"),  # another machine's page
         ("http://127.0.0.1.evil.example", "127.0.0.1:8000"),  # looks like loopback, is not
         ("null", "127.0.0.1:8000"),  # a sandboxed page or a local file
+        # DNS rebinding: a foreign name that resolves to the panel sends a matching Host
+        ("http://rebind.evil.example:8000", "rebind.evil.example:8000"),
     ],
 )
 def test_pages_from_other_sites_are_refused(origin, host):

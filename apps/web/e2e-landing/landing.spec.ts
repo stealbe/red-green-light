@@ -209,11 +209,20 @@ test("losing the link is simulated from the host toolbar: safe indication, then 
   await openLanding(page)
   await waitUntilCalibrated(page)
   await expect(page.getByText("Safe indication active: LINK_DOWN")).toBeHidden()
+  const decision = page.getByTestId("csi-decision")
   await page.getByRole("button", { name: "Simulate link loss" }).click()
   await expect(page.getByText("Safe indication active: LINK_DOWN")).toBeVisible()
   await expect(page.getByRole("button", { name: "Simulate link loss" })).toHaveCount(0)
+  // the receiver is the tower: no link, no measurements; holding "move" changes nothing
+  await expect(decision).toHaveText("UNKNOWN")
+  await page.getByRole("button", { name: "Hold to move player 1" }).hover()
+  await page.mouse.down()
+  await page.waitForTimeout(800)
+  await expect(decision).toHaveText("UNKNOWN")
+  await page.mouse.up()
   await page.getByRole("button", { name: "Restore link" }).click()
   await expect(page.getByText("Safe indication active: LINK_DOWN")).toBeHidden()
+  await expect(decision).toHaveText("STILL", { timeout: 4000 })
 })
 
 test("the landing has no engineering selectors, device card, timeline or timings card", async ({

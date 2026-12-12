@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { setBackend, type Backend } from "@/services/backend"
-import type { DeviceStatus, ServerEvent } from "@/types/contracts"
+import type { DeviceStatus, ServerEvent, SourceMode } from "@/types/contracts"
 import { useGameStore } from "./gameStore"
 
 const down: DeviceStatus = { connected: false, display: null, errorCode: "LINK_DOWN" }
 const up: DeviceStatus = { connected: true, display: null, errorCode: null }
+const upStatus = up
+const downStatus = down
 
 function deviceEvent(sequence: number, data: DeviceStatus): ServerEvent {
   return {
@@ -123,8 +125,47 @@ describe("the sources the panel offers", () => {
     expect(useGameStore.getState().sourceModes).toEqual(["mock", "replay", "physical"])
   })
 
-  it("stay mock and replay with an older server that cannot say", async () => {
-    useGameStore.setState({ sourceModes: ["mock", "replay"] })
+  it("an older answer (from before a reconnect) never replaces a newer one", async () => {
+    const answers: ((modes: SourceMode[]) => void)[] = []
+    setBackend({
+      getSourceModes: () => new Promise<SourceMode[]>((resolve) => answers.push(resolve)),
+    } as unknown as Backend)
+    const older = useGameStore.getState().loadSourceModes()
+    const newer = useGameStore.getState().loadSourceModes()
+    answers[1](["mock", "replay"])
+    await newer
+    answers[0](["mock", "replay", "physical"])
+    await older
+    expect(useGameStore.getState().sourceModes).toEqual(["mock", "replay"])
+  })
+
+  it("link changes reach the server one after the other, in the order they were made", async () => {
+    const sent: boolean[] = []
+    const answers: (() => void)[] = []
+    setBackend({
+      setVirtualLink: (up: boolean) => {
+        sent.push(up)
+        return new Promise<DeviceStatus>((resolve) =>
+          answers.push(() => resolve(up ? upStatus : downStatus)),
+        )
+      },
+    } as unknown as Backend)
+    useGameStore.setState({ busy: false })
+    const first = useGameStore.getState().setLink(false)
+    const second = useGameStore.getState().setLink(true)
+    await Promise.resolve()
+    expect(sent).toEqual([false]) // the second waits for the first answer
+    answers[0]()
+    await first
+    await new Promise((r) => setTimeout(r, 0))
+    expect(sent).toEqual([false, true])
+    answers[1]()
+    await second
+    expect(useGameStore.getState().device?.connected).toBe(true)
+  })
+
+  it("fall back to mock and replay with an older server that cannot say", async () => {
+    useGameStore.setState({ sourceModes: ["mock", "replay", "physical"] })
     setBackend({
       getSourceModes: async () => {
         throw new Error("404")

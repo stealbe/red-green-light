@@ -96,6 +96,13 @@ def list_ports() -> list[tuple[str, str]]:
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
+def url_host(host: str) -> str:
+    """A host as it goes into a URL: IPv6 in brackets, a zone id's "%" escaped (RFC 6874)."""
+    if ":" not in host:
+        return host
+    return "[" + host.replace("%", "%25") + "]"
+
+
 def port_is_free(host: str, port: int) -> bool:
     family = socket.AF_INET6 if ":" in host else socket.AF_INET  # "::", "::1" are IPv6
     with socket.socket(family, socket.SOCK_STREAM) as probe:
@@ -146,7 +153,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     from main import app, web_app_available
 
     shown_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(args.host, args.host)  # noqa: S104
-    url = f"http://{f'[{shown_host}]' if ':' in shown_host else shown_host}:{args.port}/"
+    url = f"http://{url_host(shown_host)}:{args.port}/"
     has_web = web_app_available(settings.web_dir)
 
     print("RED LIGHT / GREEN LIGHT control panel")
