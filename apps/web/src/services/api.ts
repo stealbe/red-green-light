@@ -67,6 +67,7 @@ export const api = {
   getDevice: () => request<DeviceStatus>("GET", "/device"),
   setVirtualLink: (up: boolean) => request<DeviceStatus>("POST", "/device/virtual/link", { up }),
   getDatasets: () => request<DatasetInfo[]>("GET", "/source/datasets"),
+  getSourceModes: () => request<SourceMode[]>("GET", "/source/modes"),
   selectSource: (mode: SourceMode, target: { scenarioId?: string; datasetId?: string } = {}) =>
     request<SourceStatus>("POST", "/source", { mode, ...target }),
 }

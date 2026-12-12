@@ -8,7 +8,12 @@ import type { SourceMode } from "@/types/contracts"
 import { mockScenarioFromMessage, replayDatasetFromMessage } from "./format"
 import { ScenarioOptions, datasetDescription, scenarioLabel } from "./scenarioOptions"
 
-const SOURCES: SourceMode[] = ["mock", "replay"]
+const SOURCE_LABEL = {
+  mock: "controls.sourceMock",
+  replay: "controls.sourceReplay",
+  physical: "controls.sourcePhysical",
+  simulation: "controls.sourceSimulation",
+} as const satisfies Record<SourceMode, string>
 
 const selectClass =
   "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 text-sm disabled:opacity-50"
@@ -21,6 +26,7 @@ export function Controls() {
   const config = useGameStore((s) => s.config)
   const source = useGameStore((s) => s.source)
   const datasets = useGameStore((s) => s.datasets)
+  const sourceModes = useGameStore((s) => s.sourceModes)
   const busy = useGameStore((s) => s.busy)
   const { start, stop, reset, finish, setMode, setPlayerCount, setSource, applyRecommended } =
     useGameStore.getState()
@@ -36,13 +42,18 @@ export function Controls() {
   const scenario = mockScenarioFromMessage(source?.message ?? null)
   const dataset = replayDatasetFromMessage(source?.message ?? null)
   const datasetInfo = datasets.find((d) => d.datasetId === dataset)
+  // the source the server was started with could not be opened (see Coordinator.startup)
+  const sourceWarning = source?.message?.split(" | ")[1] ?? null
+  const csi = sourceMode === "physical" || sourceMode === "simulation"
 
   function changeSource(mode: SourceMode) {
     if (mode === "replay") {
       const first = datasets[0]?.datasetId
       if (first) void setSource("replay", first)
-    } else {
+    } else if (mode === "mock") {
       void setSource("mock", scenarios[0])
+    } else {
+      void setSource(mode) // the CSI source the server was started with (receiver or synthetic)
     }
   }
 
@@ -124,20 +135,27 @@ export function Controls() {
               disabled={!canConfigure}
               onChange={(e) => changeSource(e.target.value as SourceMode)}
             >
-              {SOURCES.map((mode) => (
+              {sourceModes.map((mode) => (
                 <option
                   key={mode}
                   value={mode}
                   disabled={mode === "replay" && datasets.length === 0}
                 >
-                  {t(mode === "mock" ? "controls.sourceMock" : "controls.sourceReplay")}
+                  {t(SOURCE_LABEL[mode])}
                 </option>
               ))}
             </select>
           </div>
         </div>
+        {sourceWarning && (
+          <p className="text-sm text-amber-400" role="status">
+            {t("controls.sourceWarning", { reason: sourceWarning })}
+          </p>
+        )}
 
-        {sourceMode === "replay" ? (
+        {csi ? (
+          <p className="text-xs text-zinc-500">{source?.message?.split(" | ")[0]}</p>
+        ) : sourceMode === "replay" ? (
           <div className="grid gap-1.5">
             <Label htmlFor="dataset">{t("controls.dataset")}</Label>
             <div className="flex gap-2">

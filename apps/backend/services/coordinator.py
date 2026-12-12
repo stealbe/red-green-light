@@ -80,6 +80,12 @@ def domain_errors() -> Iterator[None]:
         raise AppError(exc.status, exc.code, exc.message) from exc
 
 
+def _reason(exc: BaseException) -> str:
+    """A short, human-readable cause for the source status line."""
+    text = exc.message if isinstance(exc, AppError) else str(exc)
+    return text or type(exc).__name__
+
+
 class Coordinator:
     def __init__(
         self,
@@ -129,12 +135,30 @@ class Coordinator:
     # ------------------------------------------------------------------ lifecycle
 
     async def startup(self) -> None:
-        """Open the default (mock) source and start the tick loop."""
+        """Open the preferred source (the configured CSI source, else mock); start the tick loop.
+
+        A configured source that cannot be opened (no receiver on that port, ...) must not stop the
+        server: the mock source is opened instead and the reason is shown in the source status, so
+        the operator sees it in the panel and can retry from there.
+        """
         async with self._lock:
             if self._source.state == SourceStatus.UNCONFIGURED:
-                await self._activate_source(
-                    SourceSelection(mode=SourceMode.MOCK, scenario_id=None), publish=False
-                )
+                preferred = self.providers.preferred
+                try:
+                    await self._activate_source(SourceSelection(mode=preferred), publish=False)
+                except Exception as exc:
+                    if preferred == SourceMode.MOCK:
+                        raise
+                    log.warning("The %s source could not be opened: %s", preferred, exc)
+                    await self._activate_source(
+                        SourceSelection(mode=SourceMode.MOCK), publish=False
+                    )
+                    # after " | ": the panel shows it as a warning; the description stays first
+                    self._set_source(
+                        message=f"{self._source.message or 'mock'} | {preferred} source could not "
+                        f"be opened ({_reason(exc)}); the mock source is used instead",
+                        publish=False,
+                    )
         if self.run_loops and self._tick_task is None:
             self._tick_task = asyncio.create_task(self._tick_loop(), name="rlgl-tick")
 

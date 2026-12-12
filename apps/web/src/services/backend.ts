@@ -22,6 +22,8 @@ export interface Backend {
   getDevice(): Promise<DeviceStatus>
   setVirtualLink(up: boolean): Promise<DeviceStatus>
   getDatasets(): Promise<DatasetInfo[]>
+  /** The sources the server can open (a CSI source only if it was started with one). */
+  getSourceModes(): Promise<SourceMode[]>
   selectSource(
     mode: SourceMode,
     target?: { scenarioId?: string; datasetId?: string },

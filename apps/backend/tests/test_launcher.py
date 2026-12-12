@@ -66,6 +66,31 @@ def test_a_busy_port_is_noticed_before_the_server_starts():
         assert launcher.main(["--port", str(port), "--no-browser"]) == 2
 
 
+@pytest.mark.skipif(not socket.has_ipv6, reason="no IPv6 on this machine")
+def test_an_ipv6_address_is_probed_as_ipv6():
+    # it used to be probed with an IPv4 socket, which fails for "::1" and was taken for "busy"
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as check:
+            check.bind(("::1", 0))
+    except OSError:
+        pytest.skip("IPv6 loopback is not available")
+    assert launcher.port_is_free("::1", 0)
+
+
+def test_listening_beyond_this_machine_is_announced(monkeypatch, capsys):
+    import uvicorn
+
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **k: None)  # do not actually serve
+    monkeypatch.setattr(launcher, "port_is_free", lambda host, port: True)
+    # main() writes the settings into os.environ: keep this test process's environment as it is
+    monkeypatch.setattr(launcher, "environment_for", lambda args: {})
+    assert launcher.main(["--host", "0.0.0.0", "--no-browser"]) == 0  # noqa: S104
+    shown = capsys.readouterr().out
+    assert "WARNING" in shown and "no password" in shown
+    assert launcher.main(["--no-browser"]) == 0
+    assert "WARNING" not in capsys.readouterr().out
+
+
 def test_listing_ports_never_fails_even_without_any(capsys):
     assert launcher.main(["--list-ports"]) == 0
     assert capsys.readouterr().out.strip()  # either the ports or the "no ports" hint

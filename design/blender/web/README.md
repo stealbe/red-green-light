@@ -1,7 +1,8 @@
 # Web models for the landing page (Blender → GLB)
 
 Shaded, web-sized copies of the two devices, made from the final Fusion exports (`../../print/*/…step` and the printed-part STLs).
-Nothing in `apps/web` uses them yet.
+The landing page uses them through `../explode`, which adds the exploded-view animation (this folder's
+files are its input and are not changed by it).
 
 | File | What |
 |---|---|

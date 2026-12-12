@@ -1,6 +1,6 @@
 # WebSocket protocol
 
-Endpoint `/ws/events`. Server-to-client stream for realtime state and diagnostics; use REST for host commands. Browser constructs URL from configured relative path and current origin (ws for HTTP, wss for HTTPS); in local development the Vite proxy forwards `/ws` to the backend.
+Endpoint `/ws/events`. Server-to-client stream for realtime state and diagnostics; use REST for host commands. Browser constructs URL from configured relative path and current origin (ws for HTTP, wss for HTTPS); in local development the Vite proxy forwards `/ws` to the backend. Browsers do not apply CORS to WebSockets, so the server checks the `Origin` header itself and closes the connection with code 1008 for a page from another site; allowed are no Origin (non-browser clients), a loopback page (`localhost`, `127.0.0.1`, `[::1]`, any port), the host the panel was opened at, and `CORS_ORIGINS`.
 
 ## Envelope
 

@@ -286,6 +286,10 @@ export class DemoServer implements Backend {
     return this.scenarios.map(datasetInfo)
   }
 
+  async getSourceModes(): Promise<SourceMode[]> {
+    return ["mock", "replay"] // the simulator has no radio
+  }
+
   async selectSource(
     mode: SourceMode,
     target: { scenarioId?: string; datasetId?: string } = {},

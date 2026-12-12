@@ -1,6 +1,10 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
 import {
+  type AnimationAction,
+  type AnimationClip,
+  AnimationMixer,
+  Box3,
   BufferGeometry,
   CanvasTexture,
   Color,
@@ -8,6 +12,7 @@ import {
   Group,
   Line,
   LineDashedMaterial,
+  LoopOnce,
   Mesh,
   MeshBasicMaterial,
   type MeshPhysicalMaterial,
@@ -29,18 +34,17 @@ import {
   NODE_AWAY_X,
   NODE_X,
   RX_AWAY_X,
-  RX_PARTS,
+  RX_EXPLODE_END,
+  TX_EXPLODE_END,
   lensTargets,
   lightState,
-  partProgress,
-  screwScale,
   stageAt,
   stageSettled,
   type LightMode,
   type LightState,
   type Stage,
 } from "./chapters"
-import { MATERIALS, SCREW_NAME, loadModel } from "./models"
+import { EXPLODE_CLIP, LENS_NODES, MATERIALS, loadModel, type LoadedModel } from "./models"
 
 const GLOW: Record<LightState, string> = { green: "#22c55e", red: "#ef4444", off: "#000000" }
 
@@ -62,6 +66,9 @@ function useShadowTexture(): CanvasTexture {
 }
 
 function addShadow(device: Object3D, size: number, texture: CanvasTexture) {
+  // the model is cached and reused by the next canvas (another quality): one disc, not one per canvas
+  if (device.userData.shadow) return
+  device.userData.shadow = true
   const disc = new Mesh(
     new PlaneGeometry(size, size),
     new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
@@ -72,7 +79,11 @@ function addShadow(device: Object3D, size: number, texture: CanvasTexture) {
   device.add(disc)
 }
 
-/** Image based lighting from a built-in room: no file, no network. Full quality only. */
+/**
+ * Image based lighting from a built-in room: no file, no network, made once. Both qualities need
+ * it: the screws, the reflectors and the handle are metal, and a metal shows what it reflects;
+ * with lamps alone it is black except for a tiny highlight.
+ */
 function Environment() {
   const gl = useThree((s) => s.gl)
   const target = useMemo(() => {
@@ -87,11 +98,41 @@ function Environment() {
   return <primitive object={target.texture} attach="environment" />
 }
 
+/**
+ * The explode animation of one device, held still and set to a time each frame (the scroll is the
+ * clock): paused, so the mixer never advances it by itself.
+ */
+interface Scrub {
+  mixer: AnimationMixer
+  action: AnimationAction
+  end: number
+}
+
+function scrubber(root: Object3D, clip: AnimationClip | null, end: number): Scrub | null {
+  if (!clip) return null
+  const mixer = new AnimationMixer(root)
+  const action = mixer.clipAction(clip)
+  action.setLoop(LoopOnce, 1)
+  action.clampWhenFinished = true
+  action.play()
+  action.paused = true
+  return { mixer, action, end: Math.min(end, clip.duration) }
+}
+
+function scrubTo(scrub: Scrub | null, time: number) {
+  if (!scrub) return
+  // the mixer does not clamp a time that is set by hand
+  scrub.action.time = Math.min(scrub.end, Math.max(0, time))
+  scrub.mixer.update(0)
+}
+
 interface Rig {
   rx: Group
   tx: Group
-  parts: { object: Object3D; base: Vector3; move: readonly [number, number, number]; from: 0 | 1 }[]
-  screws: Object3D[]
+  rxExplode: Scrub | null
+  txExplode: Scrub | null
+  /** Each lens and its centre in its own coordinates (the geometry is not centred on the node). */
+  lensNodes: Partial<Record<"red" | "green", { node: Object3D; centre: Vector3 }>>
   lenses: Record<"red" | "green", MeshStandardMaterial[]>
   ring: MeshStandardMaterial[]
   powerLed: MeshStandardMaterial[]
@@ -109,34 +150,108 @@ function materialsNamed(root: Object3D, name: string): MeshStandardMaterial[] {
   return [...found]
 }
 
-function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
+/** What lite takes off the materials: extra shading layers that cost every pixel they cover. */
+interface RichParts {
+  clearcoat: number
+  sheen: number
+  anisotropy: number
+  normalMap: MeshPhysicalMaterial["normalMap"]
+  clearcoatNormalMap: MeshPhysicalMaterial["clearcoatNormalMap"]
+}
+
+/**
+ * Full: the materials as exported. Lite: no clear coat, sheen, anisotropy or normal maps (the
+ * colour, metalness and roughness stay). The models are cached for the page's lifetime and reused
+ * by the next canvas, so the original values are kept on the material and put back for full.
+ */
+function setMaterialDetail(roots: Object3D[], lite: boolean) {
+  for (const root of roots) {
+    root.traverse((node) => {
+      const material = (node as Mesh).material as Material | Material[] | undefined
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        const p = m as MeshPhysicalMaterial
+        if (!p.isMeshStandardMaterial) continue
+        const rich = (p.userData.rich ??= {
+          clearcoat: p.clearcoat ?? 0,
+          sheen: p.sheen ?? 0,
+          anisotropy: p.anisotropy ?? 0,
+          normalMap: p.normalMap,
+          clearcoatNormalMap: p.clearcoatNormalMap ?? null,
+        }) as RichParts
+        const want: RichParts = lite
+          ? { clearcoat: 0, sheen: 0, anisotropy: 0, normalMap: null, clearcoatNormalMap: null }
+          : rich
+        if (p.normalMap === want.normalMap && (p.clearcoat ?? 0) === want.clearcoat) {
+          if ((p.sheen ?? 0) === want.sheen && (p.anisotropy ?? 0) === want.anisotropy) continue
+        }
+        p.normalMap = want.normalMap
+        if (p.isMeshPhysicalMaterial) {
+          p.clearcoat = want.clearcoat
+          p.sheen = want.sheen
+          p.anisotropy = want.anisotropy
+          p.clearcoatNormalMap = want.clearcoatNormalMap
+        }
+        p.needsUpdate = true // another shader
+      }
+    })
+  }
+}
+
+function buildRig(
+  rxModel: LoadedModel,
+  txModel: LoadedModel,
+  shadow: CanvasTexture,
+  quality: Exclude<Quality, "off">,
+): Rig {
+  const rx = rxModel.scene
+  const tx = txModel.scene
   addShadow(rx, 0.3, shadow)
   addShadow(tx, 0.17, shadow)
-  const parts: Rig["parts"] = []
+  setMaterialDetail([rx, tx], quality === "lite")
   const missing: string[] = []
-  for (const part of RX_PARTS) {
-    const object = rx.getObjectByName(part.name)
-    if (object) {
-      parts.push({ object, base: object.position.clone(), move: part.move, from: part.from })
+  const rxExplode = scrubber(rx, rxModel.explode, RX_EXPLODE_END)
+  const txExplode = scrubber(tx, txModel.explode, TX_EXPLODE_END)
+  if (!rxExplode) missing.push(`animation "${EXPLODE_CLIP}" in the receiver`)
+  if (!txExplode) missing.push(`animation "${EXPLODE_CLIP}" in the transmitter`)
+  const lensNodes: Rig["lensNodes"] = {}
+  rx.updateMatrixWorld(true)
+  for (const colour of ["red", "green"] as const) {
+    const node = rx.getObjectByName(LENS_NODES[colour])
+    if (node) {
+      const centre = node.worldToLocal(new Box3().setFromObject(node).getCenter(new Vector3()))
+      lensNodes[colour] = { node, centre }
     } else {
-      missing.push(`node "${part.name}"`)
+      missing.push(`node "${LENS_NODES[colour]}"`)
     }
   }
-  const screws: Object3D[] = []
-  rx.traverse((node) => {
-    if (SCREW_NAME.test(node.name)) node.traverse((inner) => screws.push(inner))
-  })
   const lenses = {
     red: materialsNamed(rx, MATERIALS.lensRed),
     green: materialsNamed(rx, MATERIALS.lensGreen),
   }
   for (const m of [...lenses.red, ...lenses.green]) m.depthWrite = false // blended, sorts behind
+  // Glass (lenses, role ring, LED dome) is exported with transmission, which makes three draw the
+  // whole scene a second time into a buffer on EVERY frame to see through it: twice the cost for
+  // a few small parts. Plain alpha blending looks the same at this size (the lenses' look is set
+  // per frame in animateRig anyway).
+  for (const root of [rx, tx]) {
+    root.traverse((node) => {
+      const material = (node as Mesh).material as Material | Material[] | undefined
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        const glass = m as MeshPhysicalMaterial
+        if (glass.transmission > 0) {
+          glass.opacity = Math.min(glass.opacity, 1 - 0.6 * glass.transmission)
+          glass.transmission = 0
+          glass.transparent = true
+          glass.depthWrite = false
+        }
+      }
+    })
+  }
   const ring = materialsNamed(tx, MATERIALS.roleRing)
   const powerLed = materialsNamed(tx, MATERIALS.powerLed)
 
   if (import.meta.env.DEV) {
     // A rename in the model export is silent otherwise: the part just stops moving or glowing.
-    if (screws.length === 0) missing.push(`a node named like "${SCREW_NAME.source}"`)
     const lookups: [string, unknown[]][] = [
       [MATERIALS.lensRed, lenses.red],
       [MATERIALS.lensGreen, lenses.green],
@@ -148,7 +263,7 @@ function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
       console.warn(`[product story] not found in the models: ${missing.join(", ")}`)
     }
   }
-  return { rx, tx, parts, screws, lenses, ring, powerLed, link: createLink() }
+  return { rx, tx, rxExplode, txExplode, lensNodes, lenses, ring, powerLed, link: createLink() }
 }
 
 /** The radio link: a dashed line from the transmitter's antenna to the receiver, with packets. */
@@ -194,7 +309,8 @@ function animateRig(rig: Rig, now: Stage, lens: { red: number; green: number }, 
       m.emissiveIntensity = 0.04 + 0.85 * on
       // dim the lens' own tint (red / green); do not replace it with grey
       const tint = (m.userData.tint ??= m.color.clone()) as Color
-      m.color.copy(tint).multiplyScalar(0.3 + 0.7 * on)
+      // (blended, not transmissive: nothing dark shows through an unlit lens, so dim it more)
+      m.color.copy(tint).multiplyScalar(0.12 + 0.88 * on)
       m.opacity = 0.97 - 0.19 * on
       // A glossy lens mirrors the bright "room" and turns white: keep it satin and low on glare.
       const glass = m as MeshPhysicalMaterial
@@ -204,16 +320,9 @@ function animateRig(rig: Rig, now: Stage, lens: { red: number; green: number }, 
     }
   }
 
-  for (const p of rig.parts) {
-    const t = partProgress(p, now.explode)
-    p.object.position.set(
-      p.base.x + p.move[0] * t,
-      p.base.y + p.move[1] * t,
-      p.base.z + p.move[2] * t,
-    )
-  }
-  const sScale = screwScale(now.explode)
-  for (const screw of rig.screws) screw.visible = sScale > 0.02
+  // how far each device is taken apart: a time in its own animation (made in Blender)
+  scrubTo(rig.rxExplode, now.explode)
+  scrubTo(rig.txExplode, now.txExplode)
 
   rig.rx.position.x = -RX_AWAY_X * now.rxAway
   rig.tx.position.x = NODE_AWAY_X + (NODE_X - NODE_AWAY_X) * Math.min(1, now.node)
@@ -307,13 +416,13 @@ function Devices({
     Promise.all([loadModel("rx"), loadModel("tx")])
       .then(async ([rx, tx]) => {
         if (cancelled) return
-        const built = buildRig(rx, tx, shadow)
+        const built = buildRig(rx, tx, shadow, quality)
         try {
           // Compile the shaders where the browser can do it in parallel: the first frame would
           // otherwise freeze the whole page for as long as it takes (seconds on a weak machine).
           await Promise.all([
-            gl.compileAsync(rx, camera, scene),
-            gl.compileAsync(tx, camera, scene),
+            gl.compileAsync(built.rx, camera, scene),
+            gl.compileAsync(built.tx, camera, scene),
           ])
         } catch {
           // the first frame compiles them instead
@@ -326,7 +435,7 @@ function Devices({
     return () => {
       cancelled = true
     }
-  }, [onError, shadow, gl, camera, scene])
+  }, [onError, shadow, gl, camera, scene, quality])
 
   // Frames are drawn only while something changes: the scroll moved, the camera or a part has not
   // arrived yet, a lens is fading, the radio link is shown, the first frames of the models.
@@ -368,6 +477,7 @@ function Devices({
           damp(s.look[2], target.look[2], k, dt),
         ],
         explode: damp(s.explode, target.explode, k, dt),
+        txExplode: damp(s.txExplode, target.txExplode, k, dt),
         node: damp(s.node, target.node, k, dt),
         link: damp(s.link, target.link, k, dt),
         rxAway: damp(s.rxAway, target.rxAway, k, dt),
@@ -408,7 +518,13 @@ function Devices({
       const lit = light === "off" ? "off" : light
       glow.color.set(new Color(GLOW[lit]))
       glow.intensity = lit === "off" ? 0 : 0.12
-      glow.position.set(0, lit === "red" ? 0.117 : 0.05, 0.1 + now.explode * 0.1)
+      // in front of the lit lens, wherever the animation has taken it
+      const lens = lit === "off" ? undefined : rigRef.current?.lensNodes[lit]
+      if (lens) {
+        lens.node.updateWorldMatrix(true, false)
+        lens.node.localToWorld(glow.position.copy(lens.centre))
+        glow.position.z += 0.06
+      }
     }
   })
 
@@ -462,9 +578,10 @@ export default function ProductScene({
       }}
     >
       <FrameDriver fps={profile.fps} slowMs={SLOW_MS[quality]} onSlow={onSlow} isBusy={isBusy} />
-      {profile.richLighting && <Environment />}
-      <hemisphereLight args={["#cbd5e1", "#1b1b22", profile.richLighting ? 0.35 : 1.1]} />
-      <directionalLight position={[0.6, 0.8, 1.0]} intensity={profile.richLighting ? 1.7 : 2.0} />
+      {/* the same light in both qualities (lite only draws fewer pixels and skips the lens glow) */}
+      <Environment />
+      <hemisphereLight args={["#cbd5e1", "#1b1b22", 0.35]} />
+      <directionalLight position={[0.6, 0.8, 1.0]} intensity={1.7} />
       <directionalLight position={[-0.8, 0.4, -0.6]} intensity={0.9} color="#93c5fd" />
       <Framing />
       <Devices

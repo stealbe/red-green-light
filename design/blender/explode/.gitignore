@@ -1,0 +1,5 @@
+# made again by export_explode.py and check_explode.py
+out/
+previews/
+*.blend1
+__pycache__/

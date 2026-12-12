@@ -12,6 +12,7 @@ export function useRealtime(transport: Transport): void {
         if (status === "live") {
           void store.loadConfig()
           void store.loadDatasets()
+          void store.loadSourceModes()
           void store.loadDevice()
         }
       },
