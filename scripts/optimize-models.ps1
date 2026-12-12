@@ -1,16 +1,21 @@
-# Prepares the 3D models for the landing page: takes the Blender exports (design/blender/web) and
-# writes web-sized copies into apps/web/landing/public/models.
+# Prepares the 3D models for the landing page: takes the Blender exports WITH the exploded-view
+# animation (design/blender/explode/out, made by export_explode.py from rlgl_explode.blend, which
+# itself is built from the models in design/blender/web) and writes web-sized copies into
+# apps/web/landing/public/models.
 #
 #   .\scripts\optimize-models.ps1
 #   .\scripts\optimize-models.ps1 -Out C:\somewhere\else      # to look at the result first
 #
-# What it does (the scene graph, the node and material names stay as they are, the page finds parts
-# by name): dedup, prune, textures to WebP, geometry quantised and meshopt-compressed.
-# 4-8 MB become 1-2 MB. Needs Node.js and the internet on the first run: the tools (gltf-transform,
-# sharp, meshoptimizer) are installed once into a cache folder in your temp directory.
-# Afterwards:  npm run test   (in apps/web; checks that the names the page looks for are still there)
+# What it does (the scene graph, the node and material names and the animation stay as they are,
+# the page finds parts by name): dedup, prune, textures to WebP, geometry quantised and
+# meshopt-compressed. 4-8 MB become 1-2 MB. Needs Node.js and the internet on the first run: the
+# tools (gltf-transform, sharp, meshoptimizer) are installed once into a cache folder in your temp
+# directory.
+# Afterwards:  npm run test   (in apps/web; checks the names and the animation the page relies on;
+# RLGL_MODELS_DIR=<folder> points the test at a -Out folder before it replaces the shipped files)
 param(
-    [string]$Source = (Join-Path $PSScriptRoot "..\design\blender\web"),
+    [string]$Source = (Join-Path $PSScriptRoot "..\design\blender\explode\out"),
+    [string]$Previews = (Join-Path $PSScriptRoot "..\design\blender\web\previews"),
     [string]$Out = (Join-Path $PSScriptRoot "..\apps\web\landing\public\models")
 )
 
@@ -54,7 +59,7 @@ try {
     }
 
     # The stand-in pictures (shown while the models load, or when 3D is off) are the Blender previews.
-    $previews = Join-Path $Source "previews"
+    $previews = $Previews
     $script = Join-Path $Work "posters.cjs"
     @'
 const sharp = require(process.argv[2]);

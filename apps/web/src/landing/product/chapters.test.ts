@@ -1,23 +1,30 @@
 import { describe, expect, it } from "vitest"
 import { hasKey, translate, type MessageKey } from "@/i18n"
+import cameraFile from "./cameras.json"
 import {
   CHAPTERS,
   CHAPTER_COUNT,
   GREEN_SECONDS,
+  NODE_AWAY_X,
+  NODE_X,
   RED_SECONDS,
-  RX_PARTS,
+  RX_AWAY_X,
   chapterAt,
   cycleState,
   lensTargets,
   lightState,
-  partProgress,
-  screwScale,
   stageAt,
   stageSettled,
+  type Vec3,
 } from "./chapters"
 import { POSTERS } from "./models"
 
 const centre = (index: number) => (index + 0.5) / CHAPTER_COUNT
+/** Where the reading part of chapter i starts (s = 0) and ends (s = 1). */
+const reading = (index: number, s: number) => (index + 0.25 + 0.5 * s) / CHAPTER_COUNT
+const near = (a: Vec3, b: Vec3, digits = 9) =>
+  a.forEach((value, axis) => expect(value).toBeCloseTo(b[axis], digits))
+const dist = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 describe("chapterAt", () => {
   it("gives every chapter an equal slice of the scroll and clamps outside it", () => {
@@ -31,32 +38,122 @@ describe("chapterAt", () => {
 })
 
 describe("stageAt", () => {
-  it("rests exactly on a chapter's pose in the middle of its slice", () => {
+  it("holds a chapter's state while you read it; the camera starts on the chapter's pose", () => {
     CHAPTERS.forEach((chapter, i) => {
-      const stage = stageAt(centre(i))
-      stage.camera.forEach((v, i) => expect(v).toBeCloseTo(chapter.camera[i], 9))
-      expect(stage.look).toEqual(chapter.look)
-      expect(stage.explode).toBe(chapter.explode)
-      expect(stage.node).toBe(chapter.node)
-      expect(stage.link).toBe(chapter.link)
-      expect(stage.rxAway).toBe(chapter.rxAway)
+      const start = stageAt(reading(i, 0))
+      near(start.camera, chapter.camera)
+      near(start.look, chapter.look)
+      // a chapter that takes the transmitter apart as you read starts it assembled
+      expect(stageAt(reading(i, 0)).txExplode).toBeCloseTo(
+        chapter.txExplodeFrom ?? chapter.txExplode,
+        9,
+      )
+      for (const s of [0.6, 0.8, 1]) {
+        expect(stageAt(reading(i, s)).txExplode).toBeCloseTo(chapter.txExplode, 9)
+      }
+      for (const s of [0, 0.5, 1]) {
+        const stage = stageAt(reading(i, s))
+        expect(stage.explode).toBeCloseTo(chapter.explode, 9)
+        expect(stage.node).toBeCloseTo(chapter.node, 9)
+        expect(stage.link).toBeCloseTo(chapter.link, 9)
+        expect(stage.rxAway).toBeCloseTo(chapter.rxAway, 9)
+      }
     })
   })
 
-  it("stays still while you read: the middle of a slice does not move the camera", () => {
-    for (let i = 0; i < CHAPTER_COUNT; i++) {
-      const a = stageAt(centre(i) - 0.2 / CHAPTER_COUNT)
-      const b = stageAt(centre(i) + 0.2 / CHAPTER_COUNT)
-      a.camera.forEach((value, axis) => expect(value).toBeCloseTo(b.camera[axis], 9))
-      expect(a.explode).toBeCloseTo(b.explode, 9)
+  it("a chapter without a sweep keeps the camera still while you read", () => {
+    CHAPTERS.forEach((chapter, i) => {
+      if (chapter.sweep) return
+      near(stageAt(reading(i, 0)).camera, stageAt(reading(i, 1)).camera)
+    })
+  })
+
+  it("in the chapters about the inside the camera goes round the subject while you read", () => {
+    for (const id of ["shell", "inside", "node"] as const) {
+      const i = CHAPTERS.findIndex((c) => c.id === id)
+      const chapter = CHAPTERS[i]
+      expect(chapter.sweep, id).toBeDefined()
+      const end = stageAt(reading(i, 1))
+      near(end.camera, chapter.sweep!.camera)
+      // an arc around the point of interest: the distance stays (nearly) the same on the way
+      const r0 = dist(chapter.camera, chapter.look)
+      const r1 = dist(chapter.sweep!.camera, chapter.sweep!.look)
+      for (let k = 0; k <= 10; k++) {
+        const s = stageAt(reading(i, k / 10))
+        const r = dist(s.camera, s.look)
+        expect(r).toBeGreaterThanOrEqual(Math.min(r0, r1) - 1e-9)
+        expect(r).toBeLessThanOrEqual(Math.max(r0, r1) + 1e-9)
+      }
+      // and it does turn: at least 20 degrees around
+      const a0 = Math.atan2(
+        chapter.camera[0] - chapter.look[0],
+        chapter.camera[2] - chapter.look[2],
+      )
+      const sw = chapter.sweep!
+      const a1 = Math.atan2(sw.camera[0] - sw.look[0], sw.camera[2] - sw.look[2])
+      let turn = Math.abs(a1 - a0)
+      if (turn > Math.PI) turn = 2 * Math.PI - turn
+      expect(turn * (180 / Math.PI), id).toBeGreaterThan(20)
     }
   })
 
   it("starts and ends on the first and last chapter", () => {
-    stageAt(0).camera.forEach((v, i) => expect(v).toBeCloseTo(CHAPTERS[0].camera[i], 9))
-    stageAt(1).camera.forEach((v, i) =>
-      expect(v).toBeCloseTo(CHAPTERS[CHAPTER_COUNT - 1].camera[i], 9),
+    near(stageAt(0).camera, CHAPTERS[0].camera)
+    near(
+      stageAt(1).camera,
+      CHAPTERS[CHAPTER_COUNT - 1].sweep?.camera ?? CHAPTERS[CHAPTER_COUNT - 1].camera,
     )
+  })
+
+  it("moves continuously: no jump anywhere along the scroll", () => {
+    let prev = stageAt(0)
+    for (let k = 1; k <= 3000; k++) {
+      const next = stageAt(k / 3000)
+      // the longest move (back of the receiver -> the transmitter) is ~1 cm per step; a jump is metres
+      expect(dist(prev.camera, next.camera)).toBeLessThan(0.02)
+      // the receiver may be put together quickly where it cannot be seen (far out to the left)
+      if (next.rxAway < 0.85) expect(Math.abs(prev.explode - next.explode)).toBeLessThan(0.05)
+      expect(Math.abs(prev.txExplode - next.txExplode)).toBeLessThan(0.05)
+      prev = next
+    }
+  })
+
+  it("never flies the camera through a device", () => {
+    // distance from the camera to the vertical axis of a device standing at (x, 0, 0)
+    const toAxis = (c: Vec3, x: number, top: number) => {
+      const dy = c[1] < 0 ? -c[1] : c[1] > top ? c[1] - top : 0
+      return Math.hypot(Math.hypot(c[0] - x, c[2]), dy)
+    }
+    for (let k = 0; k <= 2000; k++) {
+      const s = stageAt(k / 2000)
+      expect(toAxis(s.camera, -RX_AWAY_X * s.rxAway, 0.31)).toBeGreaterThan(0.2)
+      const txX = NODE_AWAY_X + (NODE_X - NODE_AWAY_X) * s.node
+      expect(toAxis(s.camera, txX, 0.25)).toBeGreaterThan(0.2)
+    }
+  })
+
+  it("takes the receiver apart or puts it together only while it is out of the picture", () => {
+    // going through the animation backwards (2 -> 0) passes the optics-out state at 1: it must not
+    // happen where it can be seen
+    for (let k = 0; k <= 4000; k++) {
+      const s = stageAt(k / 4000)
+      if (s.rxAway > 0.02 && s.rxAway < 0.98) {
+        const settled = Math.abs(s.explode - 2) < 1e-6 || Math.abs(s.explode) < 1e-6
+        if (!settled) expect(s.rxAway, `explode ${s.explode}`).toBeGreaterThan(0.85)
+      }
+    }
+  })
+
+  it("brings the transmitter on stage first, then takes it apart; puts it together for the link", () => {
+    const node = CHAPTERS.findIndex((c) => c.id === "node")
+    const system = CHAPTERS.findIndex((c) => c.id === "system")
+    expect(stageAt(reading(node, 0)).txExplode).toBe(0) // it arrives assembled...
+    expect(stageAt(reading(node, 1)).txExplode).toBe(1) // ...and is taken apart as you read
+    expect(stageAt(centre(system)).txExplode).toBe(0)
+    for (let k = 0; k <= 2000; k++) {
+      const s = stageAt(k / 2000)
+      if (s.txExplode > 1e-6) expect(s.node).toBeGreaterThan(0.45)
+    }
   })
 
   it("moves between two chapters smoothly and without overshoot", () => {
@@ -103,50 +200,13 @@ describe("the lights", () => {
   })
 })
 
-describe("taking the receiver apart", () => {
-  it("names each part once, and no part is a loose screw or an inlay", () => {
-    const names = RX_PARTS.map((p) => p.name)
-    expect(new Set(names).size).toBe(names.length)
-    expect(names).not.toContain("accent_inlay") // it stays in its groove in the front panel
+describe("cameras.json (written by design/blender/explode)", () => {
+  it("has a camera for every chapter and nothing else", () => {
+    expect(Object.keys(cameraFile).sort()).toEqual(CHAPTERS.map((c) => c.id).sort())
   })
 
-  it("first the optics, then the housing", () => {
-    const optics = RX_PARTS.filter((p) => p.from === 0)
-    const housing = RX_PARTS.filter((p) => p.from === 1)
-    expect(optics.length).toBeGreaterThan(0)
-    expect(housing.length).toBeGreaterThan(0)
-    for (const p of optics) {
-      expect(partProgress(p, 0)).toBe(0)
-      expect(partProgress(p, 1)).toBe(1)
-    }
-    for (const p of housing) {
-      expect(partProgress(p, 1)).toBe(0)
-      expect(partProgress(p, 2)).toBe(1)
-    }
-  })
-
-  it("eases in and out, never leaves 0..1", () => {
-    for (const e of [-1, 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3]) {
-      const v = partProgress({ from: 0 }, e)
-      expect(v).toBeGreaterThanOrEqual(0)
-      expect(v).toBeLessThanOrEqual(1)
-    }
-    expect(partProgress({ from: 0 }, 0.5)).toBeCloseTo(0.5)
-  })
-
-  it("the housing's screws stay while it is together, and go when it comes apart", () => {
-    expect(screwScale(0)).toBe(1)
-    expect(screwScale(1)).toBe(1) // only the optics are out: the housing and its screws are in place
-    expect(screwScale(1.3)).toBe(0)
-    expect(screwScale(2)).toBe(0)
-    expect(screwScale(1.15)).toBeGreaterThan(0)
-    expect(screwScale(1.15)).toBeLessThan(1)
-  })
-
-  it("the screws of the visors move with the visors", () => {
-    const move = (name: string) => RX_PARTS.find((p) => p.name === name)?.move
-    expect(move("light_red_screws")).toEqual(move("visor_red"))
-    expect(move("light_green_screws")).toEqual(move("visor_green"))
+  it("only the chapters about the parts have a sweep", () => {
+    expect(CHAPTERS.filter((c) => c.sweep).map((c) => c.id)).toEqual(["shell", "inside", "node"])
   })
 })
 
@@ -202,6 +262,7 @@ describe("when does the picture need frames at all", () => {
       false,
     )
     expect(stageSettled({ ...a, explode: a.explode + 0.05 }, a)).toBe(false)
+    expect(stageSettled({ ...a, txExplode: a.txExplode + 0.05 }, a)).toBe(false)
     expect(stageSettled({ ...a, link: 0.5 }, a)).toBe(false)
     expect(stageSettled({ ...a, rxAway: 0.2 }, a)).toBe(false)
   })

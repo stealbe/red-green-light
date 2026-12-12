@@ -97,19 +97,35 @@ in `chapters.test.ts`), and the scene follows on its own frame loop. React state
 chapter, not per frame.
 
 * **Models.** `rlgl_rx.glb` (the receiver tower) and `rlgl_tx.glb` (the transmitter node) come from the
-  CAD export in `design/blender/web` (4 to 8 MB, about 184 k and 103 k triangles). They are
-  recompressed for the page without touching the scene graph by `scripts/optimize-models.ps1`
-  (`dedup`, `prune`, WebP textures, quantised and meshopt-compressed geometry): 1.9 and 1.0 MB in
-  `apps/web/landing/public/models`. The meshopt decoder is bundled with the page and the textures are
-  unpacked into `blob:` URLs, so the page still makes no request to anything but its own origin (the
-  e2e test allows `data:` and `blob:` and nothing else).
-* **After changing a model** run the script, then `npm run test` in `apps/web`. The page finds parts
-  and materials **by name** (`visor_red`, `lens_green`, `M_lens_red`, `M_role_ring`, any node with
-  "screw" in its name, ... see `chapters.ts` and `models.ts`); a rename in the export would not fail
-  loudly, the part would just stop moving or glowing, so `models.test.ts` checks the shipped files
-  (and, with `RLGL_MODELS_DIR=<folder>`, a candidate folder before it replaces them), and a
-  development build prints a warning for every name it cannot find. A comparison of the compressed
-  files with their sources (node by node: triangle count and bounding box) found nothing dropped.
+  CAD export in `design/blender/web` (about 200 k and 103 k triangles). `design/blender/explode`
+  builds `rlgl_explode.blend` from them and adds the **exploded view as a glTF animation**
+  ("explode"): every screw is a part of its own that turns out of its hole, each part leaves along
+  the direction it is assembled in (print guides), and a script checks that no two parts run into
+  each other and that every part a chapter talks about is seen from that chapter's camera (see its
+  README). They are recompressed for the page without touching the scene graph or the animation by
+  `scripts/optimize-models.ps1` (`dedup`, `prune`, WebP textures, quantised and meshopt-compressed
+  geometry): 2.0 and 1.0 MB in `apps/web/landing/public/models`. The meshopt decoder is bundled with
+  the page and the textures are unpacked into `blob:` URLs, so the page still makes no request to
+  anything but its own origin (the e2e test allows `data:` and `blob:` and nothing else).
+* **How the parts move is not in the page's code.** The scene holds each model's "explode" action
+  paused and sets its time every frame: the receiver's runs 0 -> 1 (the optics come out, chapter
+  "housing") -> 2 (optics back in, rear cover, partition and charger out, the body lifted off the
+  front panel so the LED board shows; chapter "inside"), the transmitter's 0 -> 1 (antenna, lid,
+  board, charge module, cell). A device is taken apart or put together only while it is out of the
+  picture or in its own chapter, never by playing the animation backwards in view. The camera of each
+  chapter is in `cameras.json` (editable in the .blend, `export_explode.py -- cameras` writes it
+  back); in the chapters about the parts (`shell`, `inside`, `node`) the camera goes round the
+  subject as you scroll through the chapter (`sweep`), always along an arc, never through a device
+  (`chapters.test.ts` checks the distance along the whole scroll).
+* **After changing a model** rebuild the .blend and export (see `design/blender/explode/README.md`),
+  run the script, then `npm run test` in `apps/web`. The page finds parts, materials and the
+  animation **by name** (`lens_green`, `M_lens_red`, `M_role_ring`, the clip `explode`, ... see
+  `models.ts`); a rename in the export would not fail loudly, the part would just stop moving or
+  glowing, so `models.test.ts` checks the shipped files (the clip, its length, that every channel
+  moves a named node, that the screws are separate moving parts; with `RLGL_MODELS_DIR=<folder>`, a
+  candidate folder before it replaces them), and a development build prints a warning for every name
+  it cannot find. The export keeps every material definition, extension and triangle of the source
+  (compared file by file: 75/75 and 62/62 materials identical, 200 303 and 103 387 triangles).
 * **A still picture costs no frames.** The frame driver asks the scene whether anything is changing
   (the scroll moved, the camera or a part has not arrived, a lens is fading, the radio link is
   shown, the transmitter's LED toggles) and draws only then: with the lights held and nobody

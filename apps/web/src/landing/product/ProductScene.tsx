@@ -1,6 +1,10 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
 import {
+  type AnimationAction,
+  type AnimationClip,
+  AnimationMixer,
+  Box3,
   BufferGeometry,
   CanvasTexture,
   Color,
@@ -8,6 +12,7 @@ import {
   Group,
   Line,
   LineDashedMaterial,
+  LoopOnce,
   Mesh,
   MeshBasicMaterial,
   type MeshPhysicalMaterial,
@@ -29,18 +34,17 @@ import {
   NODE_AWAY_X,
   NODE_X,
   RX_AWAY_X,
-  RX_PARTS,
+  RX_EXPLODE_END,
+  TX_EXPLODE_END,
   lensTargets,
   lightState,
-  partProgress,
-  screwScale,
   stageAt,
   stageSettled,
   type LightMode,
   type LightState,
   type Stage,
 } from "./chapters"
-import { MATERIALS, SCREW_NAME, loadModel } from "./models"
+import { EXPLODE_CLIP, LENS_NODES, MATERIALS, loadModel, type LoadedModel } from "./models"
 
 const GLOW: Record<LightState, string> = { green: "#22c55e", red: "#ef4444", off: "#000000" }
 
@@ -87,11 +91,41 @@ function Environment() {
   return <primitive object={target.texture} attach="environment" />
 }
 
+/**
+ * The explode animation of one device, held still and set to a time each frame (the scroll is the
+ * clock): paused, so the mixer never advances it by itself.
+ */
+interface Scrub {
+  mixer: AnimationMixer
+  action: AnimationAction
+  end: number
+}
+
+function scrubber(root: Object3D, clip: AnimationClip | null, end: number): Scrub | null {
+  if (!clip) return null
+  const mixer = new AnimationMixer(root)
+  const action = mixer.clipAction(clip)
+  action.setLoop(LoopOnce, 1)
+  action.clampWhenFinished = true
+  action.play()
+  action.paused = true
+  return { mixer, action, end: Math.min(end, clip.duration) }
+}
+
+function scrubTo(scrub: Scrub | null, time: number) {
+  if (!scrub) return
+  // the mixer does not clamp a time that is set by hand
+  scrub.action.time = Math.min(scrub.end, Math.max(0, time))
+  scrub.mixer.update(0)
+}
+
 interface Rig {
   rx: Group
   tx: Group
-  parts: { object: Object3D; base: Vector3; move: readonly [number, number, number]; from: 0 | 1 }[]
-  screws: Object3D[]
+  rxExplode: Scrub | null
+  txExplode: Scrub | null
+  /** Each lens and its centre in its own coordinates (the geometry is not centred on the node). */
+  lensNodes: Partial<Record<"red" | "green", { node: Object3D; centre: Vector3 }>>
   lenses: Record<"red" | "green", MeshStandardMaterial[]>
   ring: MeshStandardMaterial[]
   powerLed: MeshStandardMaterial[]
@@ -109,28 +143,27 @@ function materialsNamed(root: Object3D, name: string): MeshStandardMaterial[] {
   return [...found]
 }
 
-function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
+function buildRig(rxModel: LoadedModel, txModel: LoadedModel, shadow: CanvasTexture): Rig {
+  const rx = rxModel.scene
+  const tx = txModel.scene
   addShadow(rx, 0.3, shadow)
   addShadow(tx, 0.17, shadow)
-  const parts: Rig["parts"] = []
   const missing: string[] = []
-  for (const part of RX_PARTS) {
-    const object = rx.getObjectByName(part.name)
-    if (object) {
-      parts.push({ object, base: object.position.clone(), move: part.move, from: part.from })
+  const rxExplode = scrubber(rx, rxModel.explode, RX_EXPLODE_END)
+  const txExplode = scrubber(tx, txModel.explode, TX_EXPLODE_END)
+  if (!rxExplode) missing.push(`animation "${EXPLODE_CLIP}" in the receiver`)
+  if (!txExplode) missing.push(`animation "${EXPLODE_CLIP}" in the transmitter`)
+  const lensNodes: Rig["lensNodes"] = {}
+  rx.updateMatrixWorld(true)
+  for (const colour of ["red", "green"] as const) {
+    const node = rx.getObjectByName(LENS_NODES[colour])
+    if (node) {
+      const centre = node.worldToLocal(new Box3().setFromObject(node).getCenter(new Vector3()))
+      lensNodes[colour] = { node, centre }
     } else {
-      missing.push(`node "${part.name}"`)
+      missing.push(`node "${LENS_NODES[colour]}"`)
     }
   }
-  // Screws that are parts of their own (the visors' screws) move with them; the others are hidden
-  // when the housing comes apart.
-  const screws: Object3D[] = []
-  const moving = new Set(RX_PARTS.map((part) => part.name))
-  rx.traverse((node) => {
-    if (SCREW_NAME.test(node.name) && !moving.has(node.name)) {
-      node.traverse((inner) => screws.push(inner))
-    }
-  })
   const lenses = {
     red: materialsNamed(rx, MATERIALS.lensRed),
     green: materialsNamed(rx, MATERIALS.lensGreen),
@@ -141,7 +174,6 @@ function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
 
   if (import.meta.env.DEV) {
     // A rename in the model export is silent otherwise: the part just stops moving or glowing.
-    if (screws.length === 0) missing.push(`a node named like "${SCREW_NAME.source}"`)
     const lookups: [string, unknown[]][] = [
       [MATERIALS.lensRed, lenses.red],
       [MATERIALS.lensGreen, lenses.green],
@@ -153,7 +185,7 @@ function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
       console.warn(`[product story] not found in the models: ${missing.join(", ")}`)
     }
   }
-  return { rx, tx, parts, screws, lenses, ring, powerLed, link: createLink() }
+  return { rx, tx, rxExplode, txExplode, lensNodes, lenses, ring, powerLed, link: createLink() }
 }
 
 /** The radio link: a dashed line from the transmitter's antenna to the receiver, with packets. */
@@ -209,16 +241,9 @@ function animateRig(rig: Rig, now: Stage, lens: { red: number; green: number }, 
     }
   }
 
-  for (const p of rig.parts) {
-    const t = partProgress(p, now.explode)
-    p.object.position.set(
-      p.base.x + p.move[0] * t,
-      p.base.y + p.move[1] * t,
-      p.base.z + p.move[2] * t,
-    )
-  }
-  const sScale = screwScale(now.explode)
-  for (const screw of rig.screws) screw.visible = sScale > 0.02
+  // how far each device is taken apart: a time in its own animation (made in Blender)
+  scrubTo(rig.rxExplode, now.explode)
+  scrubTo(rig.txExplode, now.txExplode)
 
   rig.rx.position.x = -RX_AWAY_X * now.rxAway
   rig.tx.position.x = NODE_AWAY_X + (NODE_X - NODE_AWAY_X) * Math.min(1, now.node)
@@ -317,8 +342,8 @@ function Devices({
           // Compile the shaders where the browser can do it in parallel: the first frame would
           // otherwise freeze the whole page for as long as it takes (seconds on a weak machine).
           await Promise.all([
-            gl.compileAsync(rx, camera, scene),
-            gl.compileAsync(tx, camera, scene),
+            gl.compileAsync(built.rx, camera, scene),
+            gl.compileAsync(built.tx, camera, scene),
           ])
         } catch {
           // the first frame compiles them instead
@@ -373,6 +398,7 @@ function Devices({
           damp(s.look[2], target.look[2], k, dt),
         ],
         explode: damp(s.explode, target.explode, k, dt),
+        txExplode: damp(s.txExplode, target.txExplode, k, dt),
         node: damp(s.node, target.node, k, dt),
         link: damp(s.link, target.link, k, dt),
         rxAway: damp(s.rxAway, target.rxAway, k, dt),
@@ -413,7 +439,13 @@ function Devices({
       const lit = light === "off" ? "off" : light
       glow.color.set(new Color(GLOW[lit]))
       glow.intensity = lit === "off" ? 0 : 0.12
-      glow.position.set(0, lit === "red" ? 0.117 : 0.05, 0.1 + now.explode * 0.1)
+      // in front of the lit lens, wherever the animation has taken it
+      const lens = lit === "off" ? undefined : rigRef.current?.lensNodes[lit]
+      if (lens) {
+        lens.node.updateWorldMatrix(true, false)
+        lens.node.localToWorld(glow.position.copy(lens.centre))
+        glow.position.z += 0.06
+      }
     }
   })
 
