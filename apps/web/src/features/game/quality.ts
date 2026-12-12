@@ -176,6 +176,35 @@ export class FrameWatch {
   }
 }
 
+/**
+ * Turns the frame driver's ticks into frame times the watchdog may judge. A scene that is drawn only
+ * while something changes has pauses between its frames (the scroll stopped for a moment, the
+ * camera arrived): those are not slowness. Only the time between two frames drawn one right after
+ * the other counts. The first frames are left out too: they compile shaders and upload textures.
+ */
+export class FrameGaps {
+  private lastDraw: number | null = null
+  private drawn = 0
+  private readonly warmUp: number
+
+  constructor(warmUp = 20) {
+    this.warmUp = warmUp
+  }
+
+  /** A tick that draws nothing (the scene is still, hidden or off screen) breaks the run. */
+  pause(): void {
+    this.lastDraw = null
+  }
+
+  /** A frame is drawn at `time` (ms): the time since the previous one, if it may be judged. */
+  draw(time: number): number | null {
+    const gap = this.lastDraw === null ? null : time - this.lastDraw
+    this.lastDraw = time
+    this.drawn += 1
+    return this.drawn > this.warmUp ? gap : null
+  }
+}
+
 /** Mean frame time that counts as "too slow": a clear margin below what the cap would deliver. */
 export const SLOW_MS: Record<Exclude<Quality, "off">, number> = {
   full: 55, // below ~18 fps while the cap is 40

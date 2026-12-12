@@ -66,6 +66,9 @@ function useShadowTexture(): CanvasTexture {
 }
 
 function addShadow(device: Object3D, size: number, texture: CanvasTexture) {
+  // the model is cached and reused by the next canvas (another quality): one disc, not one per canvas
+  if (device.userData.shadow) return
+  device.userData.shadow = true
   const disc = new Mesh(
     new PlaneGeometry(size, size),
     new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
@@ -147,11 +150,64 @@ function materialsNamed(root: Object3D, name: string): MeshStandardMaterial[] {
   return [...found]
 }
 
-function buildRig(rxModel: LoadedModel, txModel: LoadedModel, shadow: CanvasTexture): Rig {
+/** What lite takes off the materials: extra shading layers that cost every pixel they cover. */
+interface RichParts {
+  clearcoat: number
+  sheen: number
+  anisotropy: number
+  normalMap: MeshPhysicalMaterial["normalMap"]
+  clearcoatNormalMap: MeshPhysicalMaterial["clearcoatNormalMap"]
+}
+
+/**
+ * Full: the materials as exported. Lite: no clear coat, sheen, anisotropy or normal maps (the
+ * colour, metalness and roughness stay). The models are cached for the page's lifetime and reused
+ * by the next canvas, so the original values are kept on the material and put back for full.
+ */
+function setMaterialDetail(roots: Object3D[], lite: boolean) {
+  for (const root of roots) {
+    root.traverse((node) => {
+      const material = (node as Mesh).material as Material | Material[] | undefined
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        const p = m as MeshPhysicalMaterial
+        if (!p.isMeshStandardMaterial) continue
+        const rich = (p.userData.rich ??= {
+          clearcoat: p.clearcoat ?? 0,
+          sheen: p.sheen ?? 0,
+          anisotropy: p.anisotropy ?? 0,
+          normalMap: p.normalMap,
+          clearcoatNormalMap: p.clearcoatNormalMap ?? null,
+        }) as RichParts
+        const want: RichParts = lite
+          ? { clearcoat: 0, sheen: 0, anisotropy: 0, normalMap: null, clearcoatNormalMap: null }
+          : rich
+        if (p.normalMap === want.normalMap && (p.clearcoat ?? 0) === want.clearcoat) {
+          if ((p.sheen ?? 0) === want.sheen && (p.anisotropy ?? 0) === want.anisotropy) continue
+        }
+        p.normalMap = want.normalMap
+        if (p.isMeshPhysicalMaterial) {
+          p.clearcoat = want.clearcoat
+          p.sheen = want.sheen
+          p.anisotropy = want.anisotropy
+          p.clearcoatNormalMap = want.clearcoatNormalMap
+        }
+        p.needsUpdate = true // another shader
+      }
+    })
+  }
+}
+
+function buildRig(
+  rxModel: LoadedModel,
+  txModel: LoadedModel,
+  shadow: CanvasTexture,
+  quality: Exclude<Quality, "off">,
+): Rig {
   const rx = rxModel.scene
   const tx = txModel.scene
   addShadow(rx, 0.3, shadow)
   addShadow(tx, 0.17, shadow)
+  setMaterialDetail([rx, tx], quality === "lite")
   const missing: string[] = []
   const rxExplode = scrubber(rx, rxModel.explode, RX_EXPLODE_END)
   const txExplode = scrubber(tx, txModel.explode, TX_EXPLODE_END)
@@ -173,6 +229,24 @@ function buildRig(rxModel: LoadedModel, txModel: LoadedModel, shadow: CanvasText
     green: materialsNamed(rx, MATERIALS.lensGreen),
   }
   for (const m of [...lenses.red, ...lenses.green]) m.depthWrite = false // blended, sorts behind
+  // Glass (lenses, role ring, LED dome) is exported with transmission, which makes three draw the
+  // whole scene a second time into a buffer on EVERY frame to see through it: twice the cost for
+  // a few small parts. Plain alpha blending looks the same at this size (the lenses' look is set
+  // per frame in animateRig anyway).
+  for (const root of [rx, tx]) {
+    root.traverse((node) => {
+      const material = (node as Mesh).material as Material | Material[] | undefined
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        const glass = m as MeshPhysicalMaterial
+        if (glass.transmission > 0) {
+          glass.opacity = Math.min(glass.opacity, 1 - 0.6 * glass.transmission)
+          glass.transmission = 0
+          glass.transparent = true
+          glass.depthWrite = false
+        }
+      }
+    })
+  }
   const ring = materialsNamed(tx, MATERIALS.roleRing)
   const powerLed = materialsNamed(tx, MATERIALS.powerLed)
 
@@ -235,7 +309,8 @@ function animateRig(rig: Rig, now: Stage, lens: { red: number; green: number }, 
       m.emissiveIntensity = 0.04 + 0.85 * on
       // dim the lens' own tint (red / green); do not replace it with grey
       const tint = (m.userData.tint ??= m.color.clone()) as Color
-      m.color.copy(tint).multiplyScalar(0.3 + 0.7 * on)
+      // (blended, not transmissive: nothing dark shows through an unlit lens, so dim it more)
+      m.color.copy(tint).multiplyScalar(0.12 + 0.88 * on)
       m.opacity = 0.97 - 0.19 * on
       // A glossy lens mirrors the bright "room" and turns white: keep it satin and low on glare.
       const glass = m as MeshPhysicalMaterial
@@ -341,7 +416,7 @@ function Devices({
     Promise.all([loadModel("rx"), loadModel("tx")])
       .then(async ([rx, tx]) => {
         if (cancelled) return
-        const built = buildRig(rx, tx, shadow)
+        const built = buildRig(rx, tx, shadow, quality)
         try {
           // Compile the shaders where the browser can do it in parallel: the first frame would
           // otherwise freeze the whole page for as long as it takes (seconds on a weak machine).
@@ -360,7 +435,7 @@ function Devices({
     return () => {
       cancelled = true
     }
-  }, [onError, shadow, gl, camera, scene])
+  }, [onError, shadow, gl, camera, scene, quality])
 
   // Frames are drawn only while something changes: the scroll moved, the camera or a part has not
   // arrived yet, a lens is fading, the radio link is shown, the first frames of the models.
