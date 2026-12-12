@@ -15,7 +15,7 @@ import { useT } from "@/i18n/useT"
 import { useGameStore } from "@/stores/gameStore"
 import type { ViewApi } from "./FieldView"
 import { HostBar } from "./HostBar"
-import { degradeAutomatically, setQuality, useQuality } from "./quality"
+import { fieldQuality, useQuality } from "./quality"
 import { QualityBar } from "./QualityBar"
 import { SCENE, placePlayers } from "./scene"
 import { ViewGizmo } from "./ViewGizmo"
@@ -64,7 +64,7 @@ export function FieldCard({
   hostBar?: boolean
 }) {
   const t = useT()
-  const { quality } = useQuality()
+  const { quality } = useQuality(fieldQuality)
   const viewRef = useRef<ViewApi | null>(null)
   const game = useGameStore((s) => s.game)
   const finishZone = useGameStore((s) => s.config?.finishZoneId ?? "finish")
@@ -100,7 +100,7 @@ export function FieldCard({
             >
               <p className="text-sm font-medium text-zinc-200">{t("quality.offTitle")}</p>
               <p className="max-w-md text-xs text-zinc-400">{t("quality.offText")}</p>
-              <Button type="button" size="sm" onClick={() => setQuality("lite")}>
+              <Button type="button" size="sm" onClick={() => fieldQuality.set("lite")}>
                 {t("quality.enable")}
               </Button>
             </div>
@@ -116,7 +116,7 @@ export function FieldCard({
                     radio={radio}
                     viewRef={viewRef}
                     quality={quality}
-                    onSlow={degradeAutomatically}
+                    onSlow={fieldQuality.degrade}
                   />
                 </Suspense>
               </WebGlBoundary>

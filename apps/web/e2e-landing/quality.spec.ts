@@ -29,22 +29,43 @@ test("a weak device starts with the 3D scene off, warned, and the demo still wor
   // the visitor can opt in (economy mode first)
   await page.getByRole("button", { name: "Turn on the 3D scene (Economy)" }).click()
   await expect(page.getByTestId("field-canvas")).toBeVisible()
-  await expect(page.getByTestId("product-canvas")).toBeVisible() // the same switch drives both
-  await expect(page.getByRole("button", { name: "Economy" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  )
+  await expect(
+    page.getByTestId("quality-bar").getByRole("button", { name: "Economy" }),
+  ).toHaveAttribute("aria-pressed", "true")
+  // the product story has a switch of its own
+  await expect(page.getByTestId("product-canvas")).toHaveCount(0)
+  await page.getByTestId("story-enable-3d").click()
+  await expect(page.getByTestId("product-canvas")).toBeVisible()
+})
+
+test("on a capable device the simulator still starts with its 3D off; the story does not", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 16 })
+    Object.defineProperty(navigator, "deviceMemory", { get: () => 16 })
+  })
+  await page.goto("./")
+  await expect(page.getByTestId("field-off")).toBeVisible()
+  await expect(page.getByTestId("field-canvas")).toHaveCount(0)
+  await expect(
+    page.getByTestId("quality-bar").getByRole("button", { name: "Off" }),
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByTestId("story-enable-3d")).toHaveCount(0) // the story is not off
+  await expect(page.getByRole("button", { name: "Start round" })).toBeVisible()
 })
 
 test("the quality switch changes the scene and the choice is remembered", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("rlgl.quality", "full"))
+  await page.addInitScript(() => localStorage.setItem("rlgl.quality.field", "full"))
   await page.goto("./")
   await expect(page.getByTestId("field-canvas")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Full" })).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    page.getByTestId("quality-bar").getByRole("button", { name: "Full" }),
+  ).toHaveAttribute("aria-pressed", "true")
 
-  await page.getByRole("button", { name: "Economy" }).click()
+  await page.getByTestId("quality-bar").getByRole("button", { name: "Economy" }).click()
   await expect(page.getByTestId("field-canvas")).toBeVisible()
-  await page.getByRole("button", { name: "Off" }).click()
+  await page.getByTestId("quality-bar").getByRole("button", { name: "Off" }).click()
   await expect(page.getByTestId("field-off")).toBeVisible()
   await expect(page.getByTestId("field-canvas")).toHaveCount(0)
 
@@ -52,19 +73,21 @@ test("the quality switch changes the scene and the choice is remembered", async 
   await expect(page.getByRole("button", { name: "Start round" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Hold to move player 1" })).toBeVisible()
 
-  expect(await page.evaluate(() => localStorage.getItem("rlgl.quality"))).toBe("off")
+  expect(await page.evaluate(() => localStorage.getItem("rlgl.quality.field"))).toBe("off")
 })
 
 test("the URL can force a quality (for sharing and tests)", async ({ page }) => {
-  await page.goto("./?quality=lite")
-  await expect(page.getByRole("button", { name: "Economy" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  )
+  await page.goto("./?field=lite")
+  await expect(
+    page.getByTestId("quality-bar").getByRole("button", { name: "Economy" }),
+  ).toHaveAttribute("aria-pressed", "true")
 })
 
 test("the scene stops rendering while it is scrolled out of view", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("rlgl.quality", "full"))
+  await page.addInitScript(() => {
+    localStorage.setItem("rlgl.quality", "full")
+    localStorage.setItem("rlgl.quality.field", "full")
+  })
   await page.goto("./")
   await page.locator("#demo").scrollIntoViewIfNeeded()
   const canvas = page.getByTestId("field-canvas")

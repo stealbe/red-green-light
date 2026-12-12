@@ -6,6 +6,8 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem("rlgl.lang", "en")
     // A CI machine looks "weak" to the heuristics and would start with the 3D scene off.
     if (!localStorage.getItem("rlgl.quality")) localStorage.setItem("rlgl.quality", "full")
+    if (!localStorage.getItem("rlgl.quality.field"))
+      localStorage.setItem("rlgl.quality.field", "full")
   })
 })
 
