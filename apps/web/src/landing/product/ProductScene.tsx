@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
 import {
   BufferGeometry,
   CanvasTexture,
@@ -30,15 +30,17 @@ import {
   NODE_X,
   RX_AWAY_X,
   RX_PARTS,
+  lensTargets,
   lightState,
   partProgress,
   screwScale,
   stageAt,
+  stageSettled,
   type LightMode,
   type LightState,
   type Stage,
 } from "./chapters"
-import { loadModel } from "./models"
+import { MATERIALS, SCREW_NAME, loadModel } from "./models"
 
 const GLOW: Record<LightState, string> = { green: "#22c55e", red: "#ef4444", off: "#000000" }
 
@@ -111,31 +113,42 @@ function buildRig(rx: Group, tx: Group, shadow: CanvasTexture): Rig {
   addShadow(rx, 0.3, shadow)
   addShadow(tx, 0.17, shadow)
   const parts: Rig["parts"] = []
+  const missing: string[] = []
   for (const part of RX_PARTS) {
     const object = rx.getObjectByName(part.name)
-    if (object)
+    if (object) {
       parts.push({ object, base: object.position.clone(), move: part.move, from: part.from })
+    } else {
+      missing.push(`node "${part.name}"`)
+    }
   }
   const screws: Object3D[] = []
-  const screwNode = rx.getObjectByName("fasteners")
-  screwNode?.traverse((o) => {
-    if (o !== screwNode) screws.push(o)
+  rx.traverse((node) => {
+    if (SCREW_NAME.test(node.name)) node.traverse((inner) => screws.push(inner))
   })
   const lenses = {
-    red: materialsNamed(rx, "M_lens_red"),
-    green: materialsNamed(rx, "M_lens_green"),
+    red: materialsNamed(rx, MATERIALS.lensRed),
+    green: materialsNamed(rx, MATERIALS.lensGreen),
   }
   for (const m of [...lenses.red, ...lenses.green]) m.depthWrite = false // blended, sorts behind
-  return {
-    rx,
-    tx,
-    parts,
-    screws,
-    lenses,
-    ring: materialsNamed(tx, "M_role_ring"),
-    powerLed: materialsNamed(tx, "M_led_power"),
-    link: createLink(),
+  const ring = materialsNamed(tx, MATERIALS.roleRing)
+  const powerLed = materialsNamed(tx, MATERIALS.powerLed)
+
+  if (import.meta.env.DEV) {
+    // A rename in the model export is silent otherwise: the part just stops moving or glowing.
+    if (screws.length === 0) missing.push(`a node named like "${SCREW_NAME.source}"`)
+    const lookups: [string, unknown[]][] = [
+      [MATERIALS.lensRed, lenses.red],
+      [MATERIALS.lensGreen, lenses.green],
+      [MATERIALS.roleRing, ring],
+      [MATERIALS.powerLed, powerLed],
+    ]
+    for (const [name, found] of lookups) if (found.length === 0) missing.push(`material "${name}"`)
+    if (missing.length > 0) {
+      console.warn(`[product story] not found in the models: ${missing.join(", ")}`)
+    }
   }
+  return { rx, tx, parts, screws, lenses, ring, powerLed, link: createLink() }
 }
 
 /** The radio link: a dashed line from the transmitter's antenna to the receiver, with packets. */
@@ -165,6 +178,9 @@ function createLink() {
   group.visible = false
   return { group, a, b, material, dots }
 }
+
+/** Frames with the models in the scene before the page drops the stand-in picture. */
+const SHOWN_AFTER_FRAMES = 3
 
 /** Moves the loaded objects for one frame (plain three.js objects, outside React's rules). */
 function animateRig(rig: Rig, now: Stage, lens: { red: number; green: number }, time: number) {
@@ -254,6 +270,7 @@ function Devices({
   quality,
   onReady,
   onError,
+  registerBusy,
 }: {
   progressRef: MutableRefObject<number>
   lightRef: MutableRefObject<LightMode>
@@ -261,34 +278,78 @@ function Devices({
   quality: Exclude<Quality, "off">
   onReady: () => void
   onError: () => void
+  /** Hands the frame driver a question it can ask: is anything on the picture still changing? */
+  registerBusy: (isBusy: () => boolean) => void
 }) {
   const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
   const shadow = useShadowTexture()
   const [rig, setRig] = useState<Rig | null>(null)
   const rigRef = useRef<Rig | null>(null) // the same object, for the frame loop
   const glowLight = useRef<PointLight>(null)
   const stage = useRef<Stage | null>(null)
   const lens = useRef({ red: 0, green: 0 })
+  const framesWithModels = useRef(0)
+  const announced = useRef(false)
+  const startedAt = useRef<number | null>(null)
+  const lastProgress = useRef(-1)
+  const ledOn = useRef(false)
+  /** Our own clock: the renderer's stands still while no frames are drawn. */
+  const seconds = () => {
+    startedAt.current ??= performance.now()
+    return (performance.now() - startedAt.current) / 1000
+  }
   const rich = PROFILES[quality].richLighting
 
   useEffect(() => {
     let cancelled = false
     Promise.all([loadModel("rx"), loadModel("tx")])
-      .then(([rx, tx]) => {
+      .then(async ([rx, tx]) => {
         if (cancelled) return
         const built = buildRig(rx, tx, shadow)
+        try {
+          // Compile the shaders where the browser can do it in parallel: the first frame would
+          // otherwise freeze the whole page for as long as it takes (seconds on a weak machine).
+          await Promise.all([
+            gl.compileAsync(rx, camera, scene),
+            gl.compileAsync(tx, camera, scene),
+          ])
+        } catch {
+          // the first frame compiles them instead
+        }
+        if (cancelled) return
         rigRef.current = built
         setRig(built)
-        onReady()
       })
       .catch(() => !cancelled && onError())
     return () => {
       cancelled = true
     }
-  }, [onReady, onError, shadow])
+  }, [onError, shadow, gl, camera, scene])
+
+  // Frames are drawn only while something changes: the scroll moved, the camera or a part has not
+  // arrived yet, a lens is fading, the radio link is shown, the first frames of the models.
+  useEffect(() => {
+    registerBusy(() => {
+      if (!rigRef.current) return false // nothing to draw yet
+      if (!announced.current) return true // the first frames: shaders, then the stand-in goes away
+      const progress = progressRef.current
+      const current = stage.current
+      if (!current || progress !== lastProgress.current) return true
+      if (!stageSettled(current, stageAt(progress))) return true
+      if (current.link > 0.01) return true // packets run along the link, the ring pulses
+      const want = lensTargets(lightState(lightRef.current, seconds()))
+      if (Math.abs(lens.current.red - want.red) > 0.01) return true
+      if (Math.abs(lens.current.green - want.green) > 0.01) return true
+      // the power LED of the transmitter blinks (a frame only when it toggles)
+      return current.node > 0.5 && Math.sin(seconds() * 2.2) > 0.2 !== ledOn.current
+    })
+  }, [registerBusy, progressRef, lightRef])
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1)
+    lastProgress.current = progressRef.current
     const target = stageAt(progressRef.current)
     const s = stage.current
     if (!s) {
@@ -323,14 +384,23 @@ function Devices({
     )
     camera.lookAt(...now.look)
 
-    const time = state.clock.elapsedTime
+    const time = seconds()
+    ledOn.current = Math.sin(time * 2.2) > 0.2
     const light = lightState(lightRef.current, time)
     onLight(light)
 
     // lenses glow towards the state of the light, with a short fade
     lens.current.red = damp(lens.current.red, light === "red" ? 1 : 0, 14, dt)
     lens.current.green = damp(lens.current.green, light === "green" ? 1 : 0, 14, dt)
-    if (rigRef.current) animateRig(rigRef.current, now, lens.current, time)
+    if (rigRef.current) {
+      animateRig(rigRef.current, now, lens.current, time)
+      // "Ready" means the models have actually been drawn, not just parsed: the first frames
+      // compile the shaders, and until then the canvas is empty (the stand-in picture must stay).
+      if (!announced.current && ++framesWithModels.current >= SHOWN_AFTER_FRAMES) {
+        announced.current = true
+        onReady()
+      }
+    }
 
     // a coloured glow in front of the lit lens (full quality only)
     const glow = glowLight.current
@@ -371,6 +441,11 @@ export default function ProductScene({
   onError: () => void
 }) {
   const profile = PROFILES[quality]
+  const busy = useRef<() => boolean>(() => true)
+  const isBusy = useCallback(() => busy.current(), [])
+  const registerBusy = useCallback((fn: () => boolean) => {
+    busy.current = fn
+  }, [])
   return (
     <Canvas
       // Antialiasing cannot change once the context exists: a new quality is a new canvas.
@@ -386,7 +461,7 @@ export default function ProductScene({
         scene.environmentIntensity = 0.55
       }}
     >
-      <FrameDriver fps={profile.fps} slowMs={SLOW_MS[quality]} onSlow={onSlow} />
+      <FrameDriver fps={profile.fps} slowMs={SLOW_MS[quality]} onSlow={onSlow} isBusy={isBusy} />
       {profile.richLighting && <Environment />}
       <hemisphereLight args={["#cbd5e1", "#1b1b22", profile.richLighting ? 0.35 : 1.1]} />
       <directionalLight position={[0.6, 0.8, 1.0]} intensity={profile.richLighting ? 1.7 : 2.0} />
@@ -399,6 +474,7 @@ export default function ProductScene({
         quality={quality}
         onReady={onReady}
         onError={onError}
+        registerBusy={registerBusy}
       />
     </Canvas>
   )

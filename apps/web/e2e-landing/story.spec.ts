@@ -128,3 +128,37 @@ test.describe("on a phone", () => {
     expect(card!.x + card!.width).toBeLessThanOrEqual(390)
   })
 })
+
+test("a still picture costs no frames and wakes up when something changes", async ({ page }) => {
+  await page.goto("./")
+  await expect(page.getByTestId("product-canvas")).toBeVisible()
+  await expect(page.getByText("Loading the 3D models…")).toBeHidden({ timeout: 40_000 })
+  await page.getByRole("group", { name: "Lights" }).getByRole("button", { name: "Green" }).click()
+
+  // count the draw calls of the WebGL context
+  await page.evaluate(`(() => {
+    window.__draws = 0
+    const proto = WebGL2RenderingContext.prototype
+    const original = proto.drawElements
+    proto.drawElements = function (...args) { window.__draws++; return original.apply(this, args) }
+  })()`)
+  const draws = () => page.evaluate<number>("window.__draws")
+  // the camera and the lens fade settle, then nothing changes: no frames at all
+  await expect
+    .poll(
+      async () => {
+        const start = await draws()
+        await page.waitForTimeout(800)
+        return (await draws()) - start
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(0)
+  const before = await draws()
+  await page.waitForTimeout(1500)
+  expect((await draws()) - before).toBe(0)
+
+  // ...and it wakes up when something changes
+  await page.getByRole("group", { name: "Lights" }).getByRole("button", { name: "Red" }).click()
+  await expect.poll(draws, { timeout: 15_000 }).toBeGreaterThan(before)
+})

@@ -272,7 +272,10 @@ export class CsiLab {
       this.lastMs = nowMs
       return
     }
-    if (nowMs - this.lastMs > MAX_CATCH_UP_MS) this.lastMs = nowMs - MAX_CATCH_UP_MS
+    // Calibrating an empty room has nothing to replay (no person, no game), so a stall of the page
+    // (the first 3D frames, a busy device) must not stretch it: it may catch up its whole length.
+    const longest = this.ready ? MAX_CATCH_UP_MS : Math.max(MAX_CATCH_UP_MS, CALIBRATION_MS)
+    if (nowMs - this.lastMs > longest) this.lastMs = nowMs - longest
     let stepped = false
     while (this.lastMs + STEP_MS <= nowMs) {
       this.lastMs += STEP_MS

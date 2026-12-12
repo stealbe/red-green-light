@@ -7,24 +7,31 @@ import { FrameWatch } from "../quality"
  * at all while it is scrolled out of view or the tab is hidden: a continuous 60 fps WebGL loop is
  * what makes a page hot and slow on a modest device. It also watches how fast frames really come
  * out and asks for a cheaper quality (once) when the device cannot keep up.
+ *
+ * With `isBusy` the scene is also left alone while nothing on it changes (a still picture costs no
+ * frames); a scene that animates all the time simply does not pass it.
  */
 export function FrameDriver({
   fps,
   slowMs,
   onSlow,
+  isBusy,
 }: {
   fps: number
   slowMs: number
   onSlow: () => void
+  isBusy?: () => boolean
 }) {
   const invalidate = useThree((s) => s.invalidate)
   const dom = useThree((s) => s.gl.domElement)
   const watch = useRef(new FrameWatch(slowMs))
   const slow = useRef(onSlow)
+  const busy = useRef(isBusy)
 
   useEffect(() => {
     slow.current = onSlow
-  }, [onSlow])
+    busy.current = isBusy
+  }, [onSlow, isBusy])
 
   useEffect(() => {
     watch.current = new FrameWatch(slowMs)
@@ -42,6 +49,7 @@ export function FrameDriver({
     const tick = (time: number) => {
       raf = requestAnimationFrame(tick)
       if (document.hidden || !visible || time - last < interval - 2) return
+      if (busy.current && !busy.current()) return // nothing is changing: keep the last picture
       last = time
       invalidate()
     }

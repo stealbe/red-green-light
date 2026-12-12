@@ -97,15 +97,41 @@ in `chapters.test.ts`), and the scene follows on its own frame loop. React state
 chapter, not per frame.
 
 * **Models.** `rlgl_rx.glb` (the receiver tower) and `rlgl_tx.glb` (the transmitter node) come from the
-  CAD export in `design/blender/web` (7.1 and 4.2 MB, 184 k and 103 k triangles). They are recompressed
-  for the page without touching the scene graph (the page moves parts by their node names): `dedup`,
-  `prune`, `webp` (textures) and `meshopt --level high` of `@gltf-transform/cli` (needs `sharp` and
-  `meshoptimizer`). Result: 1.8 and 1.0 MB in `apps/web/landing/public/models`. The meshopt decoder is
-  bundled with the page and the textures are unpacked into `blob:` URLs, so the page still makes no
-  request to anything but its own origin (the e2e test allows `data:` and `blob:` and nothing else).
+  CAD export in `design/blender/web` (4 to 8 MB, about 184 k and 103 k triangles). They are
+  recompressed for the page without touching the scene graph by `scripts/optimize-models.ps1`
+  (`dedup`, `prune`, WebP textures, quantised and meshopt-compressed geometry): 1.9 and 1.0 MB in
+  `apps/web/landing/public/models`. The meshopt decoder is bundled with the page and the textures are
+  unpacked into `blob:` URLs, so the page still makes no request to anything but its own origin (the
+  e2e test allows `data:` and `blob:` and nothing else).
+* **After changing a model** run the script, then `npm run test` in `apps/web`. The page finds parts
+  and materials **by name** (`visor_red`, `lens_green`, `M_lens_red`, `M_role_ring`, any node with
+  "screw" in its name, ... see `chapters.ts` and `models.ts`); a rename in the export would not fail
+  loudly, the part would just stop moving or glowing, so `models.test.ts` checks the shipped files
+  (and, with `RLGL_MODELS_DIR=<folder>`, a candidate folder before it replaces them), and a
+  development build prints a warning for every name it cannot find. A comparison of the compressed
+  files with their sources (node by node: triangle count and bounding box) found nothing dropped.
+* **A still picture costs no frames.** The frame driver asks the scene whether anything is changing
+  (the scroll moved, the camera or a part has not arrived, a lens is fading, the radio link is
+  shown, the transmitter's LED toggles) and draws only then: with the lights held and nobody
+  scrolling, the canvas draws nothing at all (`story.spec.ts` counts the draw calls). The models are
+  fetched and compiled only once the story is near the screen, and the shaders are compiled with
+  `compileAsync` (in parallel where the browser can).
+* **Why it matters: the first frames freeze a machine without a GPU.** The first real draw of the
+  models (about 170 materials) blocked the main thread for 1.5 s with software rendering (a CI
+  runner, an old PC), and the simulated radio channel is driven by timers on the same thread. The
+  empty-room calibration (1.5 s) therefore took 3 to 5 s locally and more than 10 s on a CI runner,
+  which is what broke nine landing e2e tests. Now: less work, and the calibration may catch up its
+  whole length after a stall (`lab.ts`; a calibrated lab still replays at most 250 ms, so a sleeping
+  tab does not replay minutes). Measured at one CPU core: calibration 5.2 s → 3.7 s with 3D (1.9 s
+  without it). Known and not fixed: opening `/#demo` does not scroll to the anchor, because the
+  content is built by script after the browser looked for it.
+* **"Ready" means drawn.** The stand-in picture stays until the models have been on screen for three
+  frames (the first frames compile the shaders), so there is never an empty canvas between the picture
+  and the models. A canvas rebuilt for another quality starts again from the picture.
 * **Pictures instead of 3D.** `rx_hero`, `rx_inside` and `tx_hero` (WebP, 8 to 22 KB) are the CAD
-  renders. They stand in while the models load, when 3D quality is *Off* (a weak device, data saver,
-  reduced motion) and when a model cannot be loaded; the page says so in the last case.
+  renders (`design/blender/web/previews`). They stand in while the models load and draw, when 3D
+  quality is *Off* (a weak device, data saver, reduced motion) and when a model cannot be loaded (the
+  page says so, and tries again if the quality is changed).
 * **Quality.** The scene uses the same switch, frame limiter, off-screen pause and automatic
   step-down as the demo field (`features/game/three/FrameDriver.tsx` is shared). *Economy* drops the
   image-based lighting and the coloured glow.

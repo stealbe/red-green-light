@@ -9,7 +9,7 @@ export default defineConfig({
   testDir: "./e2e-landing",
   fullyParallel: false,
   workers: 1,
-  timeout: 45_000,
+  timeout: 60_000,
   expect: { timeout: 12_000 },
   reporter: [["list"]],
   use: {
