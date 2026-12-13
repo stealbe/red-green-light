@@ -7,9 +7,18 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent
 
 
+def release_version() -> str:
+    """The version of this build: the VERSION file next to this one (the release tag without "v";
+    tools/pack_host.py writes the tag of the release into the downloadable package)."""
+    try:
+        return (BASE_DIR / "VERSION").read_text(encoding="utf-8").strip() or "dev"
+    except OSError:
+        return "dev"
+
+
 class Settings(BaseSettings):
     app_name: str = "RED LIGHT / GREEN LIGHT"
-    app_version: str = "0.1.0"
+    app_version: str = release_version()
     app_env: Literal["development", "testing", "production"] = "development"
     app_host: str = "127.0.0.1"
     app_port: int = 8000
@@ -36,6 +45,9 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
+    # Host names the server answers to besides localhost and IP addresses (DNS-rebinding guard,
+    # api/trusted_host.py). Add the machine's name here to open the panel by name from the LAN.
+    allowed_hosts: list[str] = []
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

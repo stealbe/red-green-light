@@ -76,19 +76,17 @@ export function readHints(): DeviceHints {
   }
 }
 
-const STORAGE_KEY = "rlgl.quality"
-
-/** Order of precedence: ?quality= in the URL (tests, sharing), the visitor's saved choice, the guess. */
-function initialQuality(): Quality {
+/** Order of precedence: ?<param>= in the URL (tests, sharing), the visitor's saved choice, the default. */
+function initialQuality(key: string, param: string, fallback: () => Quality): Quality {
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get("quality")
+    const fromUrl = new URLSearchParams(window.location.search).get(param)
     if (isQuality(fromUrl)) return fromUrl
-    const saved = window.localStorage.getItem(STORAGE_KEY)
+    const saved = window.localStorage.getItem(key)
     if (isQuality(saved)) return saved
   } catch {
-    // storage or URL not available: fall through to the guess
+    // storage or URL not available: fall through to the default
   }
-  return defaultQuality(readHints())
+  return fallback()
 }
 
 type Notice = "lite" | "off" | null
@@ -99,52 +97,93 @@ interface State {
   notice: Notice
 }
 
-let state: State | null = null
-const listeners = new Set<() => void>()
+/**
+ * The quality of one 3D scene: what the visitor chose (remembered), or a default; lowered by the
+ * frame-rate watchdog when the device cannot keep up. The page has two such scenes with their own
+ * switches: the product story and the game field (the simulator).
+ */
+export class QualityStore {
+  private state: State | null = null
+  private readonly listeners = new Set<() => void>()
+  private readonly key: string
+  private readonly param: string
+  private fallback: () => Quality
 
-function current(): State {
-  if (state === null) state = { quality: initialQuality(), notice: null }
-  return state
-}
-
-function publish(next: State): void {
-  state = next
-  for (const listener of [...listeners]) listener()
-}
-
-/** The visitor's choice: remembered, and any automatic notice is dismissed. */
-export function setQuality(quality: Quality): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, quality)
-  } catch {
-    // private mode: the choice just lasts for this page view
+  constructor(key: string, param: string, fallback: () => Quality) {
+    this.key = key
+    this.param = param
+    this.fallback = fallback
   }
-  publish({ quality, notice: null })
+
+  /** The default for a visitor who has not chosen (call before the scene first renders). */
+  setDefault(fallback: () => Quality): void {
+    this.fallback = fallback
+    this.state = null
+  }
+
+  current = (): State => {
+    this.state ??= { quality: initialQuality(this.key, this.param, this.fallback), notice: null }
+    return this.state
+  }
+
+  private publish(next: State): void {
+    this.state = next
+    for (const listener of [...this.listeners]) listener()
+  }
+
+  /** The visitor's choice: remembered, and any automatic notice is dismissed. */
+  set = (quality: Quality): void => {
+    try {
+      window.localStorage.setItem(this.key, quality)
+    } catch {
+      // private mode: the choice just lasts for this page view
+    }
+    this.publish({ quality, notice: null })
+  }
+
+  /** The watchdog lowered the quality: not remembered (the next visit tries again), but explained. */
+  degrade = (): void => {
+    const next = downgrade(this.current().quality)
+    if (next === null || next === "full") return
+    this.publish({ quality: next, notice: next })
+  }
+
+  dismissNotice = (): void => {
+    this.publish({ ...this.current(), notice: null })
+  }
+
+  /** For tests. */
+  reset(): void {
+    this.state = null
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
 }
 
-/** The watchdog lowered the quality: not remembered (the next visit tries again), but explained. */
-export function degradeAutomatically(): void {
-  const next = downgrade(current().quality)
-  if (next === null || next === "full") return
-  publish({ quality: next, notice: next })
+const guess = () => defaultQuality(readHints())
+
+/** The product story (the receiver and the transmitter at the top of the landing page). */
+export const storyQuality = new QualityStore("rlgl.quality", "quality", guess)
+/**
+ * The game field (the simulator's 3D view). The landing page starts it OFF (see landing/main.tsx):
+ * a visitor turns it on; the local panel keeps the device guess. `?field=` in the URL forces it.
+ */
+export const fieldQuality = new QualityStore("rlgl.quality.field", "field", guess)
+
+export function useQuality(store: QualityStore = storyQuality): State {
+  return useSyncExternalStore(store.subscribe, store.current, store.current)
 }
 
-export function dismissQualityNotice(): void {
-  publish({ ...current(), notice: null })
-}
-
-/** For tests. */
+// The product story's store, under the names the page has used so far.
+export const setQuality = storyQuality.set
+export const degradeAutomatically = storyQuality.degrade
+export const dismissQualityNotice = storyQuality.dismissNotice
 export function resetQualityForTests(): void {
-  state = null
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
-
-export function useQuality(): State {
-  return useSyncExternalStore(subscribe, current, current)
+  storyQuality.reset()
+  fieldQuality.reset()
 }
 
 /**

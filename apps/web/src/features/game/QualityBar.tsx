@@ -1,15 +1,15 @@
 import { Button } from "@/components/ui/button"
 import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
-import { QUALITIES, dismissQualityNotice, setQuality, useQuality, type Quality } from "./quality"
+import { QUALITIES, fieldQuality, useQuality, type Quality } from "./quality"
 
 /**
- * The 3D scene is the costly part of the page, so it comes with a switch and a warning: full,
+ * The game field's 3D scene is the costly part of the page, so it comes with a switch and a warning: full,
  * economy, or off. If the frame-rate watchdog lowered the quality by itself it says so here.
  */
 export function QualityBar() {
   const t = useT()
-  const { quality, notice } = useQuality()
+  const { quality, notice } = useQuality(fieldQuality)
 
   return (
     <div className="flex flex-col gap-1.5" data-testid="quality-bar">
@@ -26,7 +26,7 @@ export function QualityBar() {
               variant={quality === q ? "secondary" : "ghost"}
               aria-pressed={quality === q}
               className={cn(quality === q && "ring-1 ring-zinc-500")}
-              onClick={() => setQuality(q)}
+              onClick={() => fieldQuality.set(q)}
             >
               {t(`quality.${q}`)}
             </Button>
@@ -44,7 +44,7 @@ export function QualityBar() {
           <button
             type="button"
             className="shrink-0 underline underline-offset-2"
-            onClick={dismissQualityNotice}
+            onClick={fieldQuality.dismissNotice}
           >
             {t("common.dismiss")}
           </button>

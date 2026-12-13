@@ -6,7 +6,10 @@ const dir = process.env.E2E_SHOTS_DIR
 test.skip(!dir, "set E2E_SHOTS_DIR to capture screenshots")
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("rlgl.quality", "full"))
+  await page.addInitScript(() => {
+    localStorage.setItem("rlgl.quality", "full")
+    localStorage.setItem("rlgl.quality.field", "full")
+  })
 })
 
 test("capture landing states", async ({ page }) => {

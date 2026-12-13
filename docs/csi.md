@@ -68,11 +68,6 @@ Off by default (`CSI_SOURCE=none`): nothing changes for an existing install.
 | `udp` | `physical` | `CSI_UDP_HOST`, `CSI_UDP_PORT` |
 | `simulated` | `simulation` | none |
 
-The launcher flags `--serial`, `--udp`, `--simulated` set these. A configured source is the one the
-server **starts with**, and `/api/source/modes` offers it to the panel next to `mock` and `replay`. If
-it cannot be opened at startup, the server starts on `mock` and appends ` | <reason>` to the source
-status message (the panel shows it as a warning); it can be retried from the panel.
-
 Recording playback is available as `RecordingCsiProvider` (code and tests); it is not wired to a
 source mode yet, because `replay` already means "scripted observation scenarios".
 

@@ -1,4 +1,5 @@
 import asyncio
+import ipaddress
 from collections.abc import Iterable
 from urllib.parse import urlsplit
 
@@ -29,7 +30,16 @@ def origin_allowed(origin: str | None, host: str | None, allowed: Iterable[str])
     parts = urlsplit(origin)
     if parts.hostname in LOOPBACK:
         return True
-    return host is not None and parts.netloc.lower() == host.lower()
+    # The panel opened from the LAN by its IP address. Only an IP literal: a page from a NAME that
+    # merely resolves to this machine (DNS rebinding) also sends a matching Host header, so a name
+    # proves nothing. Names must be listed in CORS_ORIGINS.
+    if host is None or parts.netloc.lower() != host.lower() or parts.hostname is None:
+        return False
+    try:
+        ipaddress.ip_address(parts.hostname)
+    except ValueError:
+        return False
+    return True
 
 
 @router.websocket("/ws/events")

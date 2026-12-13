@@ -77,6 +77,12 @@ def test_an_ipv6_address_is_probed_as_ipv6():
     assert launcher.port_is_free("::1", 0)
 
 
+def test_hosts_are_written_into_urls_correctly():
+    assert launcher.url_host("127.0.0.1") == "127.0.0.1"
+    assert launcher.url_host("::1") == "[::1]"
+    assert launcher.url_host("fe80::1%eth0") == "[fe80::1%25eth0]"
+
+
 def test_listening_beyond_this_machine_is_announced(monkeypatch, capsys):
     import uvicorn
 

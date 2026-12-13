@@ -2,6 +2,7 @@
 // Serves the repository root on a local port (nothing leaves the machine), uses the Chromium that Playwright already has.
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const REAL_ROOT = fs.realpathSync(ROOT);
 const { chromium } = require(path.join(ROOT, 'apps', 'web', 'node_modules', 'playwright'));
 const OUT = path.resolve(__dirname, '..', 'previews');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json', '.png': 'image/png' };
@@ -13,6 +14,9 @@ const server = http.createServer((req, res) => {
   const rel = path.relative(ROOT, p);
   const outside = rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel);
   if (outside || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  // and the file itself, links followed, is inside ROOT too (a symlink could point anywhere)
+  const real = path.relative(REAL_ROOT, fs.realpathSync(p));
+  if (real === '..' || real.startsWith('..' + path.sep) || path.isAbsolute(real)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' });
   fs.createReadStream(p).pipe(res);
 });

@@ -4,6 +4,8 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("rlgl.lang", "en")
     if (!localStorage.getItem("rlgl.quality")) localStorage.setItem("rlgl.quality", "full")
+    if (!localStorage.getItem("rlgl.quality.field"))
+      localStorage.setItem("rlgl.quality.field", "full")
   })
 })
 

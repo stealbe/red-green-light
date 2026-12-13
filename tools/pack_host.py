@@ -60,6 +60,8 @@ def stage(version: str, web: Path, destination: Path) -> Path:
     root.mkdir(parents=True)
 
     copy_tree(ROOT / "apps" / "backend", root / "apps" / "backend")
+    # the panel reports the version of the release it came in (/api/status, /docs)
+    (root / "apps" / "backend" / "VERSION").write_text(version.removeprefix("v") + "\n", encoding="utf-8")
     for name in ("pyproject.toml", "README.md"):
         (root / "core").mkdir(exist_ok=True)
         shutil.copy2(ROOT / "core" / name, root / "core" / name)

@@ -12,6 +12,7 @@ from adapters.virtual import VirtualController
 from api.errors import register_error_handlers
 from api.routes import health_router
 from api.routes import router as api_router
+from api.trusted_host import TrustedHostMiddleware
 from config import settings
 from services.coordinator import Coordinator
 from services.device_supervisor import DeviceSupervisor
@@ -32,6 +33,12 @@ def build_device(coordinator: Coordinator) -> DeviceSupervisor:
         controller = VirtualController(ttl_s=settings.device_ttl_s, on_change=report)
     supervisor = DeviceSupervisor(coordinator, controller)
     return supervisor
+
+
+def trusted_hosts() -> list[str]:
+    """Names besides localhost and IP addresses; the test client calls itself "testserver"."""
+    extra = ["testserver"] if settings.app_env == "testing" else []
+    return [*settings.allowed_hosts, *extra]
 
 
 def web_app_available(web_dir: Path) -> bool:
@@ -78,6 +85,8 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # Added last, so it runs first: a request for a foreign host name goes no further.
+    app.add_middleware(TrustedHostMiddleware, allowed=trusted_hosts())
     register_error_handlers(app)
     app.include_router(health_router)
     app.include_router(api_router)

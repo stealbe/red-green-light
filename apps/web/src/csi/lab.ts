@@ -159,6 +159,8 @@ export class CsiLab {
   private sampleCount = 0
   private interference = 0
   private phase: PhaseCode = 0
+  /** False while the receiver's link is down: no measurements reach the host at all. */
+  private signal = true
 
   constructor(options: LabOptions = {}) {
     const seed = options.seed ?? 7
@@ -235,6 +237,28 @@ export class CsiLab {
 
   setPhase(phase: PhaseCode): void {
     this.phase = phase
+  }
+
+  /**
+   * The receiver (the CSI receiver is the traffic-light tower itself) lost or regained its link to
+   * the host. While it is lost there are no measurements: the views show an empty channel, the
+   * decision is UNKNOWN and no decision reaches the game. The people in the room still move.
+   */
+  setSignal(on: boolean): void {
+    if (on === this.signal) return
+    this.signal = on
+    if (!on) {
+      for (const link of this.links.values()) {
+        if (!link.calibrated) continue
+        link.lastState = "unknown"
+        link.lastScore = 0
+      }
+    }
+    this.refresh()
+  }
+
+  get hasSignal(): boolean {
+    return this.signal
   }
 
   // --------------------------------------------------------------------------- query
@@ -338,6 +362,11 @@ export class CsiLab {
       const breath =
         BREATH_AMPLITUDE_M * Math.sin(2 * Math.PI * BREATH_HZ * (timeMs / 1000) + link.breathPhase)
       reflectors.push({ length: pathLength(person) + breath, amplitude: PERSON_AMPLITUDE })
+    }
+    if (!this.signal) {
+      // nothing is measured (and an unfinished calibration waits for the link to return)
+      this.writeColumn(link, null, link.calibrated ? STATE_UNKNOWN : STATE_CALIBRATING)
+      return
     }
     const sigma = NOISE_SIGMA * (link.calibrated ? INTERFERENCE_FACTORS[this.interference] : 1)
     measureAmplitudes(link.room, reflectors, sigma, link.rng, link.frame)

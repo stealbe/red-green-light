@@ -98,7 +98,7 @@ async def select_source(selection: SourceSelection, coordinator: Coord) -> Sourc
 @router.get("/source/modes")
 async def get_source_modes(coordinator: Coord) -> list[str]:
     """The source modes this server can open (mock and replay always; a CSI source if configured)."""
-    return [str(mode) for mode in coordinator.providers.modes()]
+    return [mode.value for mode in coordinator.providers.modes()]
 
 
 @router.get("/source/datasets")

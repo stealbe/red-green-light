@@ -17,6 +17,8 @@ Base prefix `/api` (existing `/api/status` preserved). Proposed contract v1; JSO
 | POST | /api/source | source selection | 200 SourceStatus |
 | POST | /api/source/calibrate | — | 202 SourceStatus |
 | GET | /api/source/modes | — | 200 list of source modes this server can open |
+
+The API has no authentication: it is meant for this machine or a trusted LAN. Against DNS rebinding (a foreign site's name resolving to the panel) every HTTP and WebSocket request is checked by its `Host` header: `localhost`, any IP address and the names in `ALLOWED_HOSTS` are answered, anything else gets 400 (a WebSocket is closed with 1008). To open the panel by a machine name from the LAN, add that name to `ALLOWED_HOSTS`.
 | GET | /api/players | — | 200 session participant list |
 | GET | /api/device | — | 200 DeviceStatus (404 `NO_DEVICE` when no controller is configured) |
 | POST | /api/device/virtual/link | `{"up": bool}` | 200 DeviceStatus; engineering aid, virtual controller only, disabled in production |
